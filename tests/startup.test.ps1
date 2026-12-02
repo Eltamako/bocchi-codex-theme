@@ -16,9 +16,15 @@ foreach($name in @('ConvertTo-UtcStamp','Get-OwnIdentity','Get-BocchiLaunchOwner
 }
 function Test-DreamSkinPathEqual([string]$Left,[string]$Right){[string]::Equals($Left,$Right,[StringComparison]::OrdinalIgnoreCase)}
 $script:clock=[datetime]'2026-10-20T00:00:00Z'
-function Get-Date {$script:clock=$script:clock.AddSeconds(10);$script:clock}
-$script:sleeps=0;$script:exitAfter=0
-function Start-Sleep {param($Milliseconds)$script:sleeps++;if($script:exitAfter -and $script:sleeps -ge $script:exitAfter){$script:clients=@()}}
+function Get-Date {$script:clock}
+$script:sleeps=0;$script:exitAfter=0;$script:showAfter=0
+function Start-Sleep {
+ param($Milliseconds)
+ $script:clock=$script:clock.AddMilliseconds($Milliseconds)
+ $script:sleeps++
+ if($script:exitAfter -and $script:sleeps -ge $script:exitAfter){$script:clients=@()}
+ if($script:showAfter -and $script:sleeps -ge $script:showAfter){$script:window=[IntPtr]1}
+}
 function Write-BocchiStartupTrace {param($Stage,$Own)$script:lastTraceStage=$Stage}
 $codex=[pscustomobject]@{Executable='C:\Verified\ChatGPT.exe'}
 $when=[datetime]'2026-10-20T00:00:00Z'
@@ -31,7 +37,12 @@ $child=P 21 'ChatGPT.exe --type=renderer'
 $script:clients=@()
 function Get-CimInstance {param($ClassName,$Filter,$ErrorAction)if($Filter -match '^ProcessId = '){$owner}else{$script:clients}}
 $script:window=[IntPtr]1;$script:livePath=$codex.Executable;$script:liveStart=$when
-function Get-Process {param($Id,$ErrorAction)[pscustomobject]@{Path=$script:livePath;StartTime=$script:liveStart;MainWindowHandle=$script:window}}
+$script:exitDuringInspection=$false
+function Get-Process {
+ param($Id,$ErrorAction)
+ if($script:exitDuringInspection){$script:clients=@();throw 'Fixture process exited during inspection'}
+ [pscustomobject]@{Path=$script:livePath;StartTime=$script:liveStart;MainWindowHandle=$script:window}
+}
 Check 'no client permits launch' (@(Get-BocchiOtherDesktopClients $codex -Processes @()).Count -eq 0)
 Check 'render helper ignored' (@(Get-BocchiOtherDesktopClients $codex -Processes @($child)).Count -eq 0)
 Check 'verified owner excluded' (@(Get-BocchiOtherDesktopClients $codex -AllowedOwnerPid 10 -Processes @($owner,$child)).Count -eq 0)
@@ -49,13 +60,24 @@ $script:livePath=$codex.Executable
 $script:clients=@($ordinary);$script:exitAfter=2;$script:sleeps=0
 Assert-BocchiNoParallelDesktop $codex
 Check 'asynchronous tray exit is allowed to finish' ($script:sleeps -eq 2 -and $script:clients.Count -eq 0)
+$script:clients=@($ordinary);$script:exitAfter=55;$script:sleeps=0
+$caught='';try{Assert-BocchiNoParallelDesktop $codex}catch{$caught=$_.Exception.Data['BocchiMessageKey']}
+Check 'late background exit continues the original start' ($caught -eq '' -and $script:sleeps -eq 55 -and $script:clients.Count -eq 0)
+$script:clients=@($ordinary);$script:exitAfter=0;$script:sleeps=0;$script:showAfter=54
+$caught='';try{Assert-BocchiNoParallelDesktop $codex}catch{$caught=$_.Exception.Data['BocchiMessageKey']}
+Check 'opening a visible window ends the background wait' ($caught -eq 'manager.parallelVisible' -and $script:sleeps -eq 54)
+$script:showAfter=0;$script:window=[IntPtr]0
+$script:clients=@($ordinary);$script:sleeps=0;$script:exitDuringInspection=$true
+Assert-BocchiNoParallelDesktop $codex
+Check 'exit during the final process inspection continues the original start' ($script:sleeps -eq 50 -and $script:clients.Count -eq 0)
+$script:exitDuringInspection=$false
 $script:clients=@($ordinary);$script:exitAfter=0;$script:sleeps=0
 $caught=''
 try{Assert-BocchiNoParallelDesktop $codex}catch{$caught=$_.Exception.Data['BocchiMessageKey']}
-Check 'background blocker explained and not killed' (($caught -eq 'manager.parallelBackground') -and $script:clients.Count -eq 1)
-$script:window=[IntPtr]1
+Check 'background blocker explained after 30 seconds and not killed' ($caught -eq 'manager.parallelBackground' -and $script:sleeps -eq 75 -and $script:clients.Count -eq 1)
+$script:window=[IntPtr]1;$script:sleeps=0;$caught=''
 try{Assert-BocchiNoParallelDesktop $codex}catch{$caught=$_.Exception.Data['BocchiMessageKey']}
-Check 'visible blocker explained' (($caught -eq 'manager.parallelVisible'))
+Check 'visible blocker explained after 20 seconds' ($caught -eq 'manager.parallelVisible' -and $script:sleeps -eq 50)
 $script:sleeps=0;$caught=''
 try{Assert-BocchiNoParallelDesktop $codex ([pscustomobject]@{pid=10})}catch{$caught=$_.Exception.Data['BocchiMessageKey']}
 Check 'existing own client cannot bypass another desktop' ($caught -eq 'manager.parallelVisible' -and $script:sleeps -gt 0 -and $script:clients.Count -eq 1)

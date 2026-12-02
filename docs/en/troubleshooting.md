@@ -45,7 +45,7 @@ This can happen when the shortcut is clicked again while the first launch is sti
 
 ## I chose Exit from the tray, but Codex still appears to be running
 
-Tray Exit may take a moment to finish. Version 2.6.0 waits up to 20 seconds and distinguishes an open ordinary window, a remaining background process and an identity it cannot verify. Open the theme shortcut directly afterward; you do not need to open the ordinary client first. A verified process belonging to this theme is reused even if its window is temporarily closed.
+Tray Exit may take a moment to finish. The launcher waits up to 30 seconds for a verified background process without a window. If an ordinary window is still open, it asks you to save your work and exit. Open the theme shortcut directly afterward; you do not need to open the ordinary client first. A verified process belonging to this theme is reused even if its window is temporarily closed.
 
 If the problem continues, keep the message and the local `.local/startup-attempt-*.json` file, along with your theme/client versions and reproduction steps. The trace records startup stages, times, related processes and window state, not chat contents. Review it for information you do not want to share before reporting it. There is no need to delete chat data or reinstall the client.
 

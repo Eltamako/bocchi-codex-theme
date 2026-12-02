@@ -1,5 +1,12 @@
 # Windows theme validation
 
+## 2.16.2
+
+- Windows x64 with the installed Codex 26.1120.50957 / package 26.1120.6357.0.
+- Ten suites ran under each of Windows PowerShell 5.1 and PowerShell 7. Added cases for a 22-second exit, a reopened window, and a process that exits during its final inspection.
+- The unpacked Windows ZIP passed installation and 61 runtime regressions. The source ZIP passed 60 page fixtures covering the six wallpapers, Chat and Work, seams, and image previews.
+- Native desktop cold start, mobile task handoff, and live window performance require native acceptance.
+
 ## 2.16.1
 
 - The maintainer confirmed Work home in the running desktop client with the renderer fix. A Work conversation also reported a ready wallpaper and picker.

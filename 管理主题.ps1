@@ -154,13 +154,20 @@ function Assert-BocchiNoParallelDesktop {
   $allowed=if($Own){[int]$Own.pid}else{0}
   $others=@(Get-BocchiOtherDesktopClients -Codex $Codex -AllowedOwnerPid $allowed)
   if($others.Count -eq 0){return}
-  # Tray Exit is asynchronous. Allow the exact application to finish quitting.
+  # Tray Exit can leave a verified, windowless process briefly alive.
   $deadline=(Get-Date).AddSeconds(20)
+  $backgroundDeadline=$deadline.AddSeconds(10)
   do{
     Start-Sleep -Milliseconds 400
     $others=@(Get-BocchiOtherDesktopClients -Codex $Codex -AllowedOwnerPid $allowed)
     if($others.Count -eq 0){return}
-  }while((Get-Date)-lt $deadline)
+    $now=Get-Date
+    if($now -lt $deadline){continue}
+    if((Get-BocchiParallelState $others) -ne 'background' -or $now -ge $backgroundDeadline){break}
+  }while($true)
+  # The last process may exit while its window state is being checked.
+  $others=@(Get-BocchiOtherDesktopClients -Codex $Codex -AllowedOwnerPid $allowed)
+  if($others.Count -eq 0){return}
   $kind=Get-BocchiParallelState $others
   $ids=($others|ForEach-Object{[string]$_.ProcessId}) -join ', '
   Write-BocchiStartupTrace ('blocked-'+$kind) $Own

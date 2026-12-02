@@ -1,5 +1,13 @@
 # 更新记录 / Changelog
 
+## 2.16.2 · 托盘退出后启动
+
+- 托盘 Exit 后，已核实的无窗口后台进程最多等候 30 秒。退出后，同一次点击继续启动。
+- 报错前重查客户端状态，覆盖进程在最后一次窗口状态检查期间退出的情况。
+- Windows x64，Codex 26.1120.50957／安装包 26.1120.6357.0，启动器 1.3.2。
+
+The shortcut now allows extra time after tray Exit for a verified, windowless Codex process, and rechecks at the end of the wait.
+
 ## 2.16.1 · Work 首页修复
 
 - 修复使用共享输入框的 Work 首页无法识别模式、无法加载壁纸及 STARRY 的问题。
