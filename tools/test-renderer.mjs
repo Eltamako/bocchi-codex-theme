@@ -126,6 +126,38 @@ try{
  await page.locator('.mode-group .col-start-1').evaluate(el=>el.setAttribute('aria-pressed','true'));
  assert.equal((await install(page)).reason,'unknown-mode');
  results.push({test:'26.1120 ambiguous native home mode leaves the page untouched',passed:true});
+ const titlebarHome=freshHome.replace('<button id="unrelated-header">Other</button>',
+  '<div id="unrelated-header" role="group" aria-label="Titlebar actions"><button aria-pressed="true">A</button><button aria-pressed="false">B</button></div>');
+ await setFixture(page,titlebarHome);
+ const titlebarState=await install(page,{initialWallpaperId:'winter-night'});
+ assert.deepEqual([titlebarState.mode,titlebarState.modeSource,titlebarState.homeModeAligned],['work','home-toggle',true]);
+ assert.equal(await page.locator('#unrelated-header[data-bocchi-home-mode]').count(),0);
+ await page.locator('#unrelated-header button').evaluateAll(buttons=>{
+  buttons[0].setAttribute('aria-pressed','false');buttons[1].setAttribute('aria-pressed','true');
+ });
+ assert.equal((await settle(page,'winter-night')).mode,'work');
+ await modeSwitch();
+ await page.waitForFunction(()=>window.__BOCCHI_THEME__?.state.mode==='chat');
+ await page.evaluate(()=>window.__BOCCHI_THEME__.remove());
+ assert.equal(await page.locator('[data-bocchi-home-mode]').count(),0);
+ await page.locator('.mode-group').evaluate(el=>el.after(el.cloneNode(true)));
+ assert.equal((await install(page)).reason,'unknown-mode');
+ results.push({test:'26.1123 home mode remains distinct from nearby titlebar actions',passed:true});
+
+ const stackedFooter=fixture('work')
+  .replace('<footer data-thread-scroll-footer="true">','<footer data-thread-scroll-footer="true"><div data-pip-obstacle="thread-footer-leading"><button>Work action</button></div>')
+  .replace(' data-pip-obstacle="thread-footer"><div data-codex-composer-root',' data-pip-obstacle="thread-footer" data-thread-composer-backdrop><div data-codex-composer-root')
+  .replace('</style>','[data-pip-obstacle="thread-footer-leading"]{height:36px;position:relative;z-index:10}</style>');
+ await setFixture(page,stackedFooter);
+ const stacked=await install(page,{initialWallpaperId:'winter-night'});
+ const top=await page.locator('[data-pip-obstacle="thread-footer-leading"]').evaluate(el=>el.getBoundingClientRect().top);
+ assert.equal(stacked.mode,'work');
+ assert(Math.abs(stacked.readerClip.boundary-top)<=1,'Transcript reaches into the leading Work footer');
+ assert.equal(await page.locator('[data-pip-obstacle="thread-footer-leading"] button').isEnabled(),true);
+ await page.evaluate(()=>window.__BOCCHI_THEME__.remove());
+ assert.equal(await page.locator('.reader').evaluate(el=>el.style.clipPath),'');
+ results.push({test:'26.1123 Work reader clears both footer sections and restores its native clip',passed:true});
+
  await setFixture(page,fixture());
  const initial=await install(page);assert.equal(initial.installed,true,initial.reason);assert.equal(initial.reader,true);assert.equal(initial.mode,'chat');assert.equal(initial.starryVisible,true);
  results.push({test:'conversation ID reader, native light palette acquisition and STARRY',passed:true});

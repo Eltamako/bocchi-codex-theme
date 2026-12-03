@@ -1,6 +1,6 @@
 async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpaperId, selectionBridge, sticker, bandSticker, appVersion, leaseUntil, installGeneration, loaderGeneration, previewTopMode = "A+++", messages, language = "auto", systemLanguage = "en"}) {
   // This adapter is deliberately tied to the inspected desktop build.
-  if (!adapter || adapter.schema !== 'bocchi-codex-adapter/1' || adapter.themeVersion !== '2.16.2' || appVersion !== adapter.appVersion)
+  if (!adapter || adapter.schema !== 'bocchi-codex-adapter/1' || adapter.themeVersion !== '2.17.0' || appVersion !== adapter.appVersion)
     return {installed:false, reason:'version-mismatch'};
   if (!Number.isFinite(leaseUntil) || leaseUntil <= Date.now()) return {installed:false, reason:'expired-loader-lease'};
   if (typeof css !== 'string' || /@import\b|url\s*\(/i.test(css)) return {installed:false, reason:'nonlocal-stylesheet'};
@@ -993,8 +993,11 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
     const groups=[...host.querySelectorAll('[role="group"]')].filter(inMain).map(control=>({
       control,buttons:[...control.querySelectorAll('button[aria-pressed]')].filter(inMain)
     })).filter(({buttons})=>buttons.length===2);
-    if(groups.length!==1)return {control:main.contains(host)?host:null,mode:null};
-    const {control,buttons}=groups[0];
+    const nativeGroups=groups.filter(({buttons})=>buttons.some(button=>button.classList.contains('col-start-1'))&&
+      buttons.some(button=>button.classList.contains('col-start-2')));
+    const candidates=nativeGroups.length?nativeGroups:groups;
+    if(candidates.length!==1)return {control:main.contains(host)?host:null,mode:null};
+    const {control,buttons}=candidates[0];
     // The native home switch assigns fixed grid columns to Chat and Work.
     const chat=buttons.find(button=>button.classList.contains('col-start-1'));
     const work=buttons.find(button=>button.classList.contains('col-start-2'));

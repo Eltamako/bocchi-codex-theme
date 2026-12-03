@@ -1,5 +1,13 @@
 # 更新记录 / Changelog
 
+## 2.17.0 · 新版 Codex 适配
+
+- Windows x64，Codex 26.1123.101703／安装包 26.1123.13983.0。
+- 核对新版独立界面归档，补充标题栏模式切换和带附加操作栏的 Work 底栏回归。
+- 延续 1.3.2 的托盘退出接续，保留六款壁纸、图片预览和任务多窗口。
+
+Supports the new Windows client and adds coverage for its home mode switch and stacked Work footer.
+
 ## 2.16.2 · 托盘退出后启动
 
 - 托盘 Exit 后，已核实的无窗口后台进程最多等候 30 秒。退出后，同一次点击继续启动。

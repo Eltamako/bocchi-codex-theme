@@ -1,5 +1,12 @@
 # Windows theme validation
 
+## 2.17.0
+
+- Verified the installed Codex 26.1123.101703 and Windows x64 package 26.1123.13983.0. Inspected the page, composer, edge-paint and preview contracts in the separate `webview.asar`.
+- Passed 62 page fixtures covering the native titlebar switch, Work footer, six wallpapers, Chat and Work, image previews, resizing and cleanup.
+- The final ZIP passed installation checks, an isolated installation, 61 runtime tests and ten suites each under Windows PowerShell 5.1 and PowerShell 7.
+- Native cold start, live window performance and phone task handoff remain separate checks.
+
 ## 2.16.2
 
 - Windows x64 with the installed Codex 26.1120.50957 / package 26.1120.6357.0.
