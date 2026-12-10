@@ -1,5 +1,13 @@
 # 更新记录 / Changelog
 
+## 2.18.0 · 新版 Codex 适配
+
+- Windows x64，Codex 26.1201.41126／安装包 26.1201.5006.0。
+- 适配新版内容区顶部的细分隔线和渐变层，暂停时恢复其原有样式。
+- 保留启动器 1.3.2、六款壁纸、Chat／Work、图片预览与任务多窗口。
+
+Supports the new Windows client and clears its content-surface hairline while the theme is active.
+
 ## 2.17.0 · 新版 Codex 适配
 
 - Windows x64，Codex 26.1123.101703／安装包 26.1123.13983.0。

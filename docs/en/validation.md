@@ -1,5 +1,12 @@
 # Windows theme validation
 
+## 2.18.0
+
+- Verified installed Codex 26.1201.41126 and Windows x64 package 26.1201.5006.0. Inspected the active page, home mode switch, Work transcript and footer, image preview, and top paint in the client archives.
+- Passed 64 page fixtures covering all six wallpapers, Chat and Work, corner radii, seams, image previews, resizing and cleanup.
+- The extracted Windows ZIP passed preflight, an isolated installation, 61 Node tests, and ten regression suites each under Windows PowerShell 5.1 and PowerShell 7.
+- Native cold start, live window performance, and phone task handoff still need live checks. Download-origin marks were simulated in a test copy.
+
 ## 2.17.0
 
 - Verified the installed Codex 26.1123.101703 and Windows x64 package 26.1123.13983.0. Inspected the page, composer, edge-paint and preview contracts in the separate `webview.asar`.

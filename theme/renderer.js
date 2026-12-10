@@ -1,6 +1,6 @@
 async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpaperId, selectionBridge, sticker, bandSticker, appVersion, leaseUntil, installGeneration, loaderGeneration, previewTopMode = "A+++", messages, language = "auto", systemLanguage = "en"}) {
   // This adapter is deliberately tied to the inspected desktop build.
-  if (!adapter || adapter.schema !== 'bocchi-codex-adapter/1' || adapter.themeVersion !== '2.17.0' || appVersion !== adapter.appVersion)
+  if (!adapter || adapter.schema !== 'bocchi-codex-adapter/1' || adapter.themeVersion !== '2.18.0' || appVersion !== adapter.appVersion)
     return {installed:false, reason:'version-mismatch'};
   if (!Number.isFinite(leaseUntil) || leaseUntil <= Date.now()) return {installed:false, reason:'expired-loader-lease'};
   if (typeof css !== 'string' || /@import\b|url\s*\(/i.test(css)) return {installed:false, reason:'nonlocal-stylesheet'};
@@ -1188,6 +1188,12 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
       if(!isMainPaint(el))continue;
       const r=box(el);
       if(r.width>=area.width*.75&&r.top<=area.top+64){mark(el,'data-bocchi-native-fade','top');edgePaint.topFades++;}
+    }
+    // The overlapping content surface can paint a separate hairline at its top.
+    const contentHairline='div[aria-hidden="true"].pointer-events-none.absolute.inset-x-0.top-0.z-20.border-b-hairline.border-strong';
+    for(const el of main.querySelectorAll(contentHairline)){
+      if(!isMainPaint(el)||!el.parentElement.contains(body))continue;
+      property(el,'border-bottom-color','transparent');
     }
     // These native main-shell separators are paint-only: retain their geometry.
     for(const el of main.querySelectorAll(':scope>div[aria-hidden="true"].pointer-events-none.absolute.inset-x-0.top-toolbar[class~="-z-10"][class~="-mt-px"].border-t.border-default')){

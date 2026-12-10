@@ -534,6 +534,32 @@ try{
   assert.equal(await page.locator('[data-bocchi-native-fade],[data-bocchi-native-top-divider]').count(),0);
   results.push({test:mode+' 26.1117 native top divider/fade and tall combined footer seam; geometry, unrelated panes and restore',passed:true});
  }
+ // 26.1201 ContentSurface renders a dedicated bottom border at its top.
+ for(const mode of ['chat','work']){
+  const lineClass='pointer-events-none absolute inset-x-0 top-0 z-20 border-b-hairline border-strong';
+  const nativeLine=id=>'<div id="'+id+'" aria-hidden="true" class="'+lineClass+'"></div>';
+  const html=fixture(mode)
+   .replace('<section data-app-shell-focus-area="main">','<div id="native-content-surface">'+nativeLine('content-hairline')+'<section data-app-shell-focus-area="main">')
+   .replace('</section></main>','</section></div><aside data-app-shell-focus-area="right-panel">'+nativeLine('side-hairline')+'</aside></main>')
+   .replace('</style>',`
+    #native-content-surface{position:relative;width:100%;height:100%}
+    #content-hairline,#side-hairline{position:absolute;inset:0 0 auto;z-index:20;pointer-events:none;border-bottom:1px solid #1a1a1a}
+    aside[data-app-shell-focus-area="right-panel"]{position:absolute;top:0;right:0;width:100px;height:40px}
+   </style>`);
+  await setFixture(page,html);
+  const line=page.locator('#content-hairline'),side=page.locator('#side-hairline');
+  const paint=node=>node.evaluate(el=>getComputedStyle(el).borderBottomColor);
+  const native=await paint(line),rect=await line.boundingBox();
+  assert.equal(native,'rgb(26, 26, 26)');
+  assert.equal((await install(page,{initialWallpaperId:'winter-night'})).mode,mode);
+  assert.equal(await paint(line),'rgba(0, 0, 0, 0)');
+  assert.equal(await paint(side),native);
+  assert.deepEqual(await line.boundingBox(),rect);
+  await page.evaluate(()=>window.__BOCCHI_THEME__.remove());
+  assert.equal(await paint(line),native);
+  assert.equal(await line.evaluate(el=>el.style.borderBottomColor),'');
+  results.push({test:mode+' 26.1201 content-surface hairline clears and restores without touching the side pane',passed:true});
+ }
  // The actual docked Work/Chat footer uses anchored ::before/::after;
  // do not remove the host or the pseudo boxes themselves.
  for(const mode of ['chat','work']){
