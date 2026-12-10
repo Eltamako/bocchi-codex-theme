@@ -126,6 +126,25 @@ try{
  await page.locator('.mode-group .col-start-1').evaluate(el=>el.setAttribute('aria-pressed','true'));
  assert.equal((await install(page)).reason,'unknown-mode');
  results.push({test:'26.1120 ambiguous native home mode leaves the page untouched',passed:true});
+ const richEditor='<div data-composer-input><div role="presentation" data-composer-input-layout="multiline"><div class="ProseMirror" contenteditable="true" role="textbox" aria-multiline="true" data-codex-composer="true">Work editor</div></div></div>';
+ const withRichWorkEditor=html=>html.replace(/<div data-composer-markdown[^>]*>Fixture composer<\/div>/,richEditor);
+ const richWorkThread=withRichWorkEditor(fixture('work'));
+ await setFixture(page,richWorkThread);
+ const legacyComposer='[data-composer-markdown][contenteditable="true"]';
+ assert.equal((await install(page,{adapter:{...payload.adapter,composer:legacyComposer}})).reason,'required-markers-missing');
+ await setFixture(page,richWorkThread);
+ const richWork=await install(page,{initialWallpaperId:'winter-night'});
+ assert.deepEqual([richWork.ready,richWork.starryVisible,richWork.mode,richWork.modeSource,richWork.reader],[true,true,'work','work-editor',true]);
+ await page.evaluate(()=>window.__BOCCHI_THEME__.remove());
+ assert.equal(await page.locator('.ProseMirror').getAttribute('contenteditable'),'true');
+ results.push({test:'26.1201 native Work rich-text conversation loads at startup without the old markdown marker',passed:true});
+ await setFixture(page,withRichWorkEditor(currentHomeLayout('work',{project:true,workRoot:true})));
+ const richHome=await install(page,{initialWallpaperId:'winter-night'});
+ assert.deepEqual([richHome.ready,richHome.mode,richHome.reader,richHome.homeGreetingAligned],[true,'work',false,true]);
+ results.push({test:'26.1201 native rich-text Work project home keeps wallpaper and home alignment',passed:true});
+ await setFixture(page,richWorkThread.replace(' data-codex-composer-root',''));
+ assert.equal((await install(page)).reason,'required-markers-missing');
+ results.push({test:'26.1201 rich-text field outside a verified Work composer remains untouched',passed:true});
  const titlebarHome=freshHome.replace('<button id="unrelated-header">Other</button>',
   '<div id="unrelated-header" role="group" aria-label="Titlebar actions"><button aria-pressed="true">A</button><button aria-pressed="false">B</button></div>');
  await setFixture(page,titlebarHome);

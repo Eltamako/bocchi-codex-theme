@@ -1,11 +1,11 @@
 {
   "schema": "bocchi-codex-adapter/1",
-  "themeVersion": "2.18.0",
+  "themeVersion": "2.18.1",
   "appVersion": "26.1201.41126",
   "packageVersion": "26.1201.5006.0",
   "activePage": "[data-app-shell-active-page=\"true\"]",
   "surface": "[data-app-shell-main-surface]",
-  "composer": "[data-composer-markdown][contenteditable=\"true\"]",
+  "composer": "[data-composer-markdown][contenteditable=\"true\"], [data-codex-composer-root]:is([data-composer-placement=\"thread\"],[data-composer-placement=\"home\"]) [data-composer-body] [data-composer-input] [role=\"presentation\"][data-composer-input-layout] > [data-codex-composer=\"true\"][role=\"textbox\"][contenteditable=\"true\"]",
   "composerBody": "[data-composer-body]",
   "chatReader": "[data-chatgpt-conversation-selection-target][data-thread-find-target=\"conversation\"]",
   "localWorkComposer": "[data-codex-composer=\"true\"]",
@@ -14,7 +14,7 @@
     "Ask ChatGPT",
     "Message ChatGPT"
   ],
-  "status": "windows-2.18.0-released",
+  "status": "windows-2.18.1-released",
   "validationScope": "See docs/验证记录.md and docs/en/validation.md for release checks and limits.",
   "visualDesign": "six-wallpapers-matched-scenes-and-poster-r1",
   "assetPolicy": "Approved native main images preserved; registered winter floor and quiet poster plate; uniform framing and CSS masks",

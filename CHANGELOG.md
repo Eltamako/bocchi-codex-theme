@@ -1,5 +1,12 @@
 # 更新记录 / Changelog
 
+## 2.18.1 · Work 对话启动修复
+
+- 识别 Codex 26.1201.41126 的 Work 富文本输入框，修复桌面启动时壁纸未加载。
+- 保留原有六款壁纸、精确客户端版本检查及启动器 1.3.2。
+
+Recognizes the updated Work rich-text composer on startup.
+
 ## 2.18.0 · 新版 Codex 适配
 
 - Windows x64，Codex 26.1201.41126／安装包 26.1201.5006.0。

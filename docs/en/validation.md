@@ -1,5 +1,10 @@
 # Windows theme validation
 
+## 2.18.1
+
+- Inspected the Work composer in the affected local window. Regression fixtures reproduce the original startup failure and cover the conversation, project home, and an unrelated rich-text field.
+- Verified loading in the same native Work window through the existing theme process. Cold start and phone handoff are separate scenarios.
+
 ## 2.18.0
 
 - Verified installed Codex 26.1201.41126 and Windows x64 package 26.1201.5006.0. Inspected the active page, home mode switch, Work transcript and footer, image preview, and top paint in the client archives.

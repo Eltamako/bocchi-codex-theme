@@ -1,6 +1,6 @@
 async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpaperId, selectionBridge, sticker, bandSticker, appVersion, leaseUntil, installGeneration, loaderGeneration, previewTopMode = "A+++", messages, language = "auto", systemLanguage = "en"}) {
   // This adapter is deliberately tied to the inspected desktop build.
-  if (!adapter || adapter.schema !== 'bocchi-codex-adapter/1' || adapter.themeVersion !== '2.18.0' || appVersion !== adapter.appVersion)
+  if (!adapter || adapter.schema !== 'bocchi-codex-adapter/1' || adapter.themeVersion !== '2.18.1' || appVersion !== adapter.appVersion)
     return {installed:false, reason:'version-mismatch'};
   if (!Number.isFinite(leaseUntil) || leaseUntil <= Date.now()) return {installed:false, reason:'expired-loader-lease'};
   if (typeof css !== 'string' || /@import\b|url\s*\(/i.test(css)) return {installed:false, reason:'nonlocal-stylesheet'};
@@ -1065,8 +1065,8 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
       const workThread=workReaders.length&&scroll?.matches(adapter.workThreadScroll)&&
         workReaders[0].closest(adapter.workThreadScroll)===scroll&&!!body.closest(adapter.workComposerRoot);
       if(chatReaders.length){mode='chat';modeSource='chat-reader';}
-      else if(editor.matches(adapter.localWorkComposer)){mode='work';modeSource='work-editor';}
       else if(workHome&&main.contains(workHome)){mode='work';modeSource='work-home-composer';}
+      else if(editor.matches(adapter.localWorkComposer)){mode='work';modeSource='work-editor';}
       else if(workThread){mode='work';modeSource='work-thread-composer';}
       else if(homeControls?.mode){mode=homeControls.mode;modeSource='home-toggle';}
       else if(adapter.chatLabels.includes(editor.getAttribute('aria-label'))){mode='chat';modeSource='chat-editor';}
