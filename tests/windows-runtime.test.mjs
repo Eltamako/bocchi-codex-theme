@@ -52,9 +52,9 @@ test('Windows discovery rejects browser swaps, duplicate targets and substituted
  }
 });
 
-test('Windows payload uses the current 2.18.0 adapter, six real wallpapers and bounded renderer assets',async()=>{
+test('Windows payload uses the current 2.18.1 adapter, six real wallpapers and bounded renderer assets',async()=>{
  const release=JSON.parse(await fs.readFile(path.join(root,'release.json'),'utf8'));
- assert.equal(release.releaseVersion,'2.18.0');assert.equal(release.themeVersion,'2.18.0');assert.equal(release.launcherVersion,'1.3.2');
+ assert.equal(release.releaseVersion,'2.18.1');assert.equal(release.themeVersion,'2.18.1');assert.equal(release.launcherVersion,'1.3.2');
  assert.equal(release.appVersion,'26.1201.41126');assert.equal(release.packageVersion,'26.1201.5006.0');
  const context={root,fs,path,state:{platform:'win32',appVersion:release.appVersion,packageVersion:release.packageVersion},process:{platform:'win32'},catalogReader:new WallpaperCatalog(path.join(root,'theme')),assetCache:null,createHash,validatePng};
  // The shared integration has an additional exact platform validator. Exercise
