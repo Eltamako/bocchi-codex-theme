@@ -1,5 +1,13 @@
 # 更新记录 / Changelog
 
+## 2.19.0 · 新版标题栏与输入区
+
+- 适配 Codex 26.1209.22210，Windows x64 安装包 26.1209.2770.0。
+- 修复部分本地项目的正文和侧栏共用一个外框时壁纸无法加载的问题。
+- 首页识别新的 Chat／Work 按钮组，STARRY 根据顶部可用空间排列。补充富文本输入、标签页、底栏与暂停恢复的回归。
+
+Fixes wallpaper loading for shared project frames and updates home mode detection and STARRY placement for the new header. Covers rich-text input, tabs, footer layout and cleanup.
+
 ## 2.18.1 · Work 对话启动修复
 
 - 识别 Codex 26.1201.41126 的 Work 富文本输入框，修复桌面启动时壁纸未加载。

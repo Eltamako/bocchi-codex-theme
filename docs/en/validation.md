@@ -1,5 +1,12 @@
 # Windows theme validation
 
+## 2.19.0
+
+- Inspected the Codex 26.1209.22210 UI archive and Windows x64 package 26.1209.2770.0. Measured toolbar buttons and the composer in the running Work window.
+- Browser fixtures cover the mode switch, adjacent controls, rich-text input, tab placement and nested footer. Installer and launcher checks use isolated copies.
+- Replayed the local project structure with the side pane open and closed. All 76 browser fixtures passed. The wallpaper and STARRY loaded in an existing Work window.
+- The original project, cold start, attachment submission, sidebar performance and phone handoff remain separate live checks.
+
 ## 2.18.1
 
 - Inspected the Work composer in the affected local window. Regression fixtures reproduce the original startup failure and cover the conversation, project home, and an unrelated rich-text field.

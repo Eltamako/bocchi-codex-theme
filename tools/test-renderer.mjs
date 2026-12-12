@@ -25,6 +25,9 @@ async function settle(page,id='night-stage'){
  const width=page.viewportSize().width;
  await page.waitForFunction(({id,width})=>{
   const s=window.__BOCCHI_THEME__?.state;
+  const main=document.querySelector('main').getBoundingClientRect();
+  const panel=document.querySelector('[data-app-shell-focus-area="right-panel"]')?.getBoundingClientRect();
+  const available=s?.hasPanel&&panel?.width?panel.left-main.left:main.width;
   const layers=[...document.querySelectorAll('.bocchi-wallpaper-layer')];
   const layer=layers.find(el=>el.dataset.wallpaperId===id);
   const art=layer?.querySelector('.bocchi-art');
@@ -32,7 +35,7 @@ async function settle(page,id='night-stage'){
    s.imageLoaded&&!s.selectionPending&&!s.scenePending&&!s.rasterPending&&!s.rasterDeferred&&!s.lastRasterError&&
    layer?.__readyBackground===true&&Number(getComputedStyle(layer).opacity)>.999&&
    layers.every(el=>el===layer||Number(getComputedStyle(el).opacity)<.001)&&
-   art?.complete&&art.naturalWidth>0&&Math.abs(document.querySelector('main').getBoundingClientRect().width-s.contentWidth)<1;
+   art?.complete&&art.naturalWidth>0&&Math.abs(available-s.contentWidth)<1;
  },{id,width},{timeout:30000});
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  return page.evaluate(()=>({...window.__BOCCHI_THEME__.state}));
@@ -69,9 +72,11 @@ async function install(page,overrides={},renderer=source){
 function homeLayout(mode,project=false){
  const heading=project?'What should we do in this project?':'What should we do?';
  const toggle=project?'':`<header data-app-shell-titlebar><div class="@container/home-mode-toggle mode-host"><div role="group" class="mode-group"><button aria-pressed="${mode==='chat'}">Chat</button><button aria-pressed="${mode==='work'}">Work</button></div><button id="unrelated-header">Other</button></div></header>`;
- return fixture(mode).replace('<main data-app-shell-main-surface="default">',toggle+'<main data-app-shell-main-surface="default">')
+ return fixture(mode).replace('<span>Windows titlebar fixture</span>','').replace('<main data-app-shell-main-surface="default">',toggle+'<main data-app-shell-main-surface="default">')
   .replace(/<div class="reader mx-auto max-w-chat"[^>]*>[\s\S]*?<\/div>/,'<div class="home-hero"><div class="mx-auto min-w-0 px-panel w-[min(100%,var(--thread-content-max-width))] home-greeting"><h1>'+heading+'</h1></div></div>')
-  .replace('</style>',`.mode-host{position:absolute;top:56px;left:240px;right:0;height:48px;display:flex;align-items:center;justify-content:center}.mode-group{display:flex;width:224px;justify-content:center}.mode-group button{width:112px;height:36px}#unrelated-header{position:absolute;right:8px}.home-hero{position:absolute;top:240px;left:0;right:0;display:flex;justify-content:center}.home-greeting{width:min(100%,672px);text-align:center;padding:0 20px}footer{top:400px;bottom:auto} [data-pip-obstacle]{padding:0 16px}</style>`);
+  .replace('</style>',`header:has(>.mode-host){position:absolute;inset:0 0 auto 240px;z-index:30;pointer-events:none;overflow-x:clip}
+   .mode-host button{pointer-events:auto}
+   .mode-host{position:absolute;top:0;left:0;right:0;height:56px;display:flex;align-items:center;justify-content:center}.mode-group{display:flex;width:224px;justify-content:center}.mode-group button{width:112px;height:36px}#unrelated-header{position:absolute;right:8px}.home-hero{position:absolute;top:240px;left:0;right:0;display:flex;justify-content:center}.home-greeting{width:min(100%,672px);text-align:center;padding:0 20px}footer{top:400px;bottom:auto} [data-pip-obstacle]{padding:0 16px}</style>`);
 }
 function currentHomeLayout(mode,{project=false,workRoot=false}={}){
  const composerRoot=workRoot?'data-codex-composer-root data-composer-placement="home"':'';
@@ -176,6 +181,144 @@ try{
  await page.evaluate(()=>window.__BOCCHI_THEME__.remove());
  assert.equal(await page.locator('.reader').evaluate(el=>el.style.clipPath),'');
  results.push({test:'26.1123 Work reader clears both footer sections and restores its native clip',passed:true});
+ // The current header hosts both native actions and the Chat/Work switch.
+ // Local projects can share the main surface across cached thread and panel pages.
+ const sharedPage=richWorkThread
+  .replace('<div data-app-shell-active-page="true">','<div class="contents" data-app-shell-shared-local-frame="true">')
+  .replace('<section data-app-shell-focus-area="main">','<section data-app-shell-focus-area="main"><div class="cached-local" data-app-shell-active-page="false"></div><div class="active-local" data-app-shell-active-page="true">')
+  .replace('</section></main>','</div></section><div class="panel-page" data-app-shell-active-page="true"><aside data-app-shell-focus-area="right-panel" style="left:auto;right:0;width:230px;height:850px;top:48px"></aside></div></main>');
+ await setFixture(page,sharedPage);
+ const oldSelector='[data-app-shell-active-page="true"]';
+ assert.equal(await page.locator(oldSelector).count(),2);
+ assert.equal(await page.locator(adapter.activePage).count(),1);
+ await page.evaluate(()=>{
+  const cached=document.querySelector('.cached-local');
+  cached.style.contentVisibility='hidden';
+  cached.append(document.querySelector('.active-local .thread-scroll-container').cloneNode(true));
+ });
+ const shared=await install(page,{initialWallpaperId:'winter-night'});
+ assert.deepEqual([shared.ready,shared.mode,shared.reader,shared.hasPanel,shared.starryVisible],[true,'work',true,true,true]);
+ await page.evaluate(()=>{
+  const panel=document.querySelector('.panel-page');
+  panel.setAttribute('data-app-shell-active-page','false');
+  panel.hidden=true;
+  window.__BOCCHI_THEME__.refresh();
+ });
+ const single=await settle(page,'winter-night');
+ assert.deepEqual([single.ready,single.hasPanel],[true,false]);
+ assert.equal(await page.locator('.bocchi-backdrop').count(),1);
+ await page.evaluate(()=>window.__BOCCHI_THEME__.remove());
+ assert.equal(await page.locator('[data-bocchi-owned]').count(),0);
+ results.push({test:'26.1209 shared local frame resolves a single active thread with both open and closed side pane',passed:true});
+ await setFixture(page,sharedPage.replace('data-app-shell-shared-local-frame="true"','data-app-shell-shared-local-frame="true" data-app-shell-active-page="false"'));
+ assert.equal(await page.locator(adapter.activePage).count(),0);
+ await setFixture(page,sharedPage.replace('class="active-local" data-app-shell-active-page="true"','class="active-local" data-app-shell-active-page="false"'));
+ assert.equal(await page.locator(adapter.activePage).count(),0);
+ await setFixture(page,sharedPage.replace('</body>','<div data-app-shell-active-page="true"><main data-app-shell-main-surface="default"></main></div></body>'));
+ assert.equal(await page.locator(adapter.activePage).count(),2);
+ assert.equal((await install(page)).reason,'unknown-active-page-or-layout');
+ results.push({test:'26.1209 closed frames, panel-only pages and independent active pages never claim the same wallpaper',passed:true});
+
+ const headerHome=titlebarHome.replace('@container/home-mode-toggle','@container/header-center-actions')
+  .replace('class="mode-group"','class="mode-group" aria-label="Composer mode"')
+  .replace('id="unrelated-header"','id="unrelated-header" style="display:flex"')
+  .replace('class="col-start-2"','class="col-start-2 row-start-1"')
+  .replace('<main data-app-shell-main-surface','<div class="@container/header-center-actions" style="width:30px;height:20px;position:absolute"></div><main data-app-shell-main-surface');
+ const richChat=richEditor.replace('data-codex-composer="true"','');
+ await setFixture(page,headerHome);
+ const newHome=await install(page);
+ assert.deepEqual([newHome.mode,newHome.modeSource,newHome.homeModeAligned,newHome.emptySticker],['work','home-toggle',true,true]);
+ const centered=()=>page.evaluate(()=>{
+  const center=el=>{const b=el.getBoundingClientRect();return b.left+b.width/2;};
+  const x=center(document.querySelector('[data-composer-body]'));
+  return ['.mode-group','.home-greeting','.bocchi-empty-sticker'].every(q=>Math.abs(center(document.querySelector(q))-x)<1);
+ });
+ assert(await centered());
+ await page.locator('.mode-group').evaluate(group=>{
+  group.addEventListener('click',event=>{
+   for(const button of group.querySelectorAll('button'))button.setAttribute('aria-pressed',String(event.target===button));
+  });
+ });
+ await page.locator('.mode-group .col-start-1').click({timeout:3000});
+ await page.waitForFunction(()=>window.__BOCCHI_THEME__?.state.mode==='chat',null,{timeout:4000});
+ assert(await centered());
+ await page.locator('.mode-group .col-start-2').click({timeout:3000});
+ await page.waitForFunction(()=>window.__BOCCHI_THEME__?.state.mode==='work',null,{timeout:4000});
+ await page.locator('#unrelated-header button').first().click({trial:true,timeout:3000});
+ assert.equal(await page.locator('#unrelated-header[data-bocchi-home-mode]').count(),0);
+ await page.evaluate(()=>window.__BOCCHI_THEME__.remove());
+ assert.equal(await page.locator('[data-bocchi-home-mode]').count(),0);
+ results.push({test:'26.1209 shared header keeps the mode switch, home title and sticker aligned through Work to Chat',passed:true});
+ await setFixture(page,headerHome.replace(/<div data-composer-markdown[^>]*>Fixture composer<\/div>/,richChat));
+ assert.equal((await install(page)).mode,'work');
+ await modeSwitch();
+ await page.waitForFunction(()=>window.__BOCCHI_THEME__?.state.mode==='chat',null,{timeout:4000});
+ results.push({test:'26.1209 shared rich-text home with no markdown marker uses only the selected mode',passed:true});
+ await setFixture(page,fixture('chat').replace(/<div data-composer-markdown[^>]*>Fixture composer<\/div>/,richChat));
+ const newChat=await install(page,{initialWallpaperId:'winter-night'});
+ assert.deepEqual([newChat.mode,newChat.modeSource,newChat.ready],['chat','chat-reader',true]);
+ results.push({test:'26.1209 Chat conversation accepts the scoped rich-text input without changing the dynamic reader',passed:true});
+ await setFixture(page,headerHome.replace('class="mode-group"','class="mode-group" inert'));
+ assert.equal((await install(page)).reason,'unknown-mode');
+ results.push({test:'26.1209 inactive mode groups and unrelated header actions cannot select a mode',passed:true});
+
+ const crowded=headerHome.replace('<div role="group" class="mode-group"',
+  '<button id="left-action" style="position:absolute;left:0;width:375px;height:32px">Project tools</button><div role="group" class="mode-group"');
+ await setFixture(page,crowded);
+ await install(page);
+ const neighbor=await page.locator('#left-action').boundingBox();
+ const group=await page.locator('.mode-group').boundingBox();
+ assert(group.x>=neighbor.x+neighbor.width+8);
+ assert.equal(neighbor.width,375);
+ results.push({test:'26.1209 home mode switch yields to adjacent project actions in the same row',passed:true});
+
+ const nativeThread=richWorkThread
+  .replace('<header data-app-shell-titlebar="true"><span>Windows titlebar fixture</span></header>',
+   '<header data-app-shell-titlebar="true" data-app-shell-tab-row="true"><div role="toolbar"><button id="project">Project</button><div data-app-shell-tab-controller="main" id="native-tab"></div><button id="share">Share</button><button id="more">…</button><button id="side">+</button></div></header>')
+  .replace('<footer data-thread-scroll-footer="true">','<div class="footer-A8ZvKV pointer-events-none absolute inset-x-0 z-20"><footer data-thread-scroll-footer="true"><div data-pip-obstacle="thread-footer-leading"><button>Action</button></div><div class="thread-composer-column">')
+  .replace('data-pip-obstacle="thread-footer"','data-pip-obstacle="thread-footer" data-thread-composer-backdrop')
+  .replace('</footer>','</div></footer></div>')
+  .replace('</style>',[
+   'main{margin-left:230px;width:calc(100% - 230px)}header{position:relative;height:46px}header button{position:absolute;top:9px;height:28px;width:28px}',
+   '#project{left:24px;width:144px}#share{right:84px}#more{right:50px}#side{right:14px}',
+   '#native-tab{position:absolute;right:124px;top:6px;width:120px;height:32px}',
+   '.thread-composer-column{display:contents}.footer-A8ZvKV{position:absolute;inset:auto 0 0}.footer-A8ZvKV footer{position:relative;bottom:0}',
+   '.footer-A8ZvKV:before,.footer-A8ZvKV:after{content:"";position:absolute;inset:0;background:linear-gradient(black,transparent)}',
+   '[data-pip-obstacle="thread-footer-leading"]{height:36px}',
+   '</style>'].join(''));
+ await page.setViewportSize({width:1517,height:996});
+ await setFixture(page,nativeThread);
+ const threadState=await install(page,{initialWallpaperId:'winter-night'});
+ assert(threadState.ready&&threadState.edgePaint.footerPseudoClear);
+ assert.equal(threadState.starryBounds.top+threadState.starryBounds.height/2,23);
+ const checkButtons=async()=>page.evaluate(()=>{
+  const sign=document.querySelector('.bocchi-picker-trigger');
+  const b=sign.getBoundingClientRect();
+  return b.width>0&&document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.closest('button')===sign&&
+   [...document.querySelectorAll('header button,#native-tab')].every(el=>{
+    const n=el.getBoundingClientRect();
+    return n.left>=b.right+8||n.right+8<=b.left||n.top>=b.bottom+8||n.bottom+8<=b.top;
+   });
+ });
+ assert(await checkButtons());
+ assert(threadState.starryBounds.right<=await page.locator('#native-tab').evaluate(e=>e.getBoundingClientRect().left-12));
+ const leading=await page.locator('[data-pip-obstacle="thread-footer-leading"]').boundingBox();
+ assert(Math.abs(threadState.readerClip.boundary-leading.y)<=1);
+ await page.locator('.bocchi-picker-trigger').click();
+ assert(await page.locator('.bocchi-picker-menu').isVisible());
+ await page.keyboard.press('Escape');
+ await page.waitForFunction(()=>!window.__BOCCHI_THEME__.state.pickerOpen);
+ results.push({test:'26.1209 measured toolbar, draggable tab and nested Work footer leave STARRY clickable and reader clipped',passed:true});
+ await page.setViewportSize({width:784,height:900});
+ await page.waitForFunction(()=>window.__BOCCHI_THEME__?.state.contentWidth===554);
+ await settle(page,'winter-night');
+ assert(await checkButtons());
+ await page.evaluate(()=>window.__BOCCHI_THEME__.remove());
+ assert.equal(await page.locator('.bocchi-picker-trigger').count(),0);
+ assert.notEqual(await page.locator('.footer-A8ZvKV').evaluate(el=>getComputedStyle(el,'::before').backgroundImage),'none');
+ results.push({test:'26.1209 narrow header avoids the native tab and restores the footer on pause',passed:true});
+ await page.setViewportSize({width:1440,height:900});
+
 
  await setFixture(page,fixture());
  const initial=await install(page);assert.equal(initial.installed,true,initial.reason);assert.equal(initial.reader,true);assert.equal(initial.mode,'chat');assert.equal(initial.starryVisible,true);

@@ -1,6 +1,6 @@
 async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpaperId, selectionBridge, sticker, bandSticker, appVersion, leaseUntil, installGeneration, loaderGeneration, previewTopMode = "A+++", messages, language = "auto", systemLanguage = "en"}) {
   // This adapter is deliberately tied to the inspected desktop build.
-  if (!adapter || adapter.schema !== 'bocchi-codex-adapter/1' || adapter.themeVersion !== '2.18.1' || appVersion !== adapter.appVersion)
+  if (!adapter || adapter.schema !== 'bocchi-codex-adapter/1' || adapter.themeVersion !== '2.19.0' || appVersion !== adapter.appVersion)
     return {installed:false, reason:'version-mismatch'};
   if (!Number.isFinite(leaseUntil) || leaseUntil <= Date.now()) return {installed:false, reason:'expired-loader-lease'};
   if (typeof css !== 'string' || /@import\b|url\s*\(/i.test(css)) return {installed:false, reason:'nonlocal-stylesheet'};
@@ -590,20 +590,33 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
     listen(document,'pointerdown',event=>{if(!picker.hidden&&!control.contains(event.target))closePicker();},true);
     updateChoices();
   }
-  function updatePicker(ctx,left,width){
+  function updatePicker(ctx){
     buildPicker();lastContext=ctx;
     const blocked=[...document.querySelectorAll('[role="dialog"],[role="alertdialog"],[role="menu"],[data-radix-popper-content-wrapper]')].some(el=>!el.closest('[data-bocchi-owned]')&&visible(el));
     control.hidden=blocked;if(blocked){closePicker(false);state.starryVisible=false;return;}
-    const {area,main}=ctx,small=area.width<900||ctx.panels.length>0,w=small?104:136,h=36;
-    // One compact titlebar anchor in both modes, with space reserved for the
-    // native new-tab control. The content-row fallback also clears temporary chat.
-    const candidates=[rect(area.right-w-64,ctx.mainRect.top+8,w,h),rect(area.right-w-16,area.top+8,w,h)];
-    const obstacles=occupied(ctx.page,rect(area.left,ctx.mainRect.top,area.width,Math.min(ctx.mainRect.height,area.top+56-ctx.mainRect.top)));
-    let spot=candidates.find(r=>r.left>=area.left+12&&!obstacles.some(o=>overlap(r,o,12)));
-    let micro=false;
-    if(!spot&&area.width<600){
-      for(let x=area.right-84;x>=area.left+12;x-=4){const r=rect(x,ctx.mainRect.top+10,72,28);if(!obstacles.some(o=>overlap(r,o,12))){spot=r;micro=true;break;}}
+    const {area,mainRect}=ctx;
+    const small=area.width<900||ctx.panels.length>0;
+    const rowHeight=area.top-mainRect.top;
+    const top=mainRect.top+(rowHeight>=36&&rowHeight<=60?(rowHeight-36)/2:8);
+    const obstacles=occupied(ctx.page,rect(area.left,mainRect.top,area.width,area.top+56-mainRect.top));
+    // Move along the live toolbar before falling back to the content row.
+    function toolbarSpot(width,height){
+      let right=area.right-16;
+      const y=top+(36-height)/2;
+      for(const o of obstacles.filter(o=>o.top<y+height+8&&o.bottom>y-8).sort((a,b)=>b.right-a.right)){
+        if(o.right<=right-width-12)break;
+        if(o.left<right+12)right=o.left-12;
+      }
+      return right-width>=area.left+12?rect(right-width,y,width,height):null;
     }
+    const w=small?104:136;
+    let spot=toolbarSpot(w,36);
+    if(!spot&&area.top>mainRect.top){
+      const below=rect(area.right-w-16,area.top+8,w,36);
+      if(!obstacles.some(o=>overlap(below,o,8)))spot=below;
+    }
+    if(!spot)spot=toolbarSpot(72,28);
+    const micro=spot?.width===72;
     if(!spot){control.hidden=true;closePicker(false);state.starryVisible=false;state.starryUnavailableReason='no-safe-control-space';return;}
     signButton.dataset.micro=String(micro);delete state.starryUnavailableReason;
     signButton.dataset.small=String(small||spot.height<50);place(signButton,spot);control.hidden=false;notice.style.right=Math.max(12,innerWidth-area.right+16)+'px';notice.style.top=(spot.bottom+12)+'px';
@@ -985,26 +998,26 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
     }
     return null;
   }
-  const homeToggleHost='[class~="@container/home-mode-toggle"]';
-  function inspectHomeControls(page,main,inMain) {
-    const hosts=[...page.querySelectorAll(homeToggleHost)].filter(inMain);
-    if(hosts.length!==1)return null;
-    const host=hosts[0];
-    const groups=[...host.querySelectorAll('[role="group"]')].filter(inMain).map(control=>({
-      control,buttons:[...control.querySelectorAll('button[aria-pressed]')].filter(inMain)
-    })).filter(({buttons})=>buttons.length===2);
-    const nativeGroups=groups.filter(({buttons})=>buttons.some(button=>button.classList.contains('col-start-1'))&&
-      buttons.some(button=>button.classList.contains('col-start-2')));
-    const candidates=nativeGroups.length?nativeGroups:groups;
-    if(candidates.length!==1)return {control:main.contains(host)?host:null,mode:null};
-    const {control,buttons}=candidates[0];
-    // The native home switch assigns fixed grid columns to Chat and Work.
-    const chat=buttons.find(button=>button.classList.contains('col-start-1'));
-    const work=buttons.find(button=>button.classList.contains('col-start-2'));
-    if(!chat||!work||chat===work)return {control,mode:null};
-    const chatPressed=chat.getAttribute('aria-pressed'),workPressed=work.getAttribute('aria-pressed');
-    const mode=chatPressed==='true'&&workPressed==='false'?'chat':workPressed==='true'&&chatPressed==='false'?'work':null;
-    return {control,mode};
+  const homeToggleHost='[class~="@container/header-center-actions"],[class~="@container/home-mode-toggle"]';
+  function inspectHomeControls(page,inMain) {
+    // The shared header may contain additional groups, including inactive tabs.
+    const groups=[...page.querySelectorAll(':is('+homeToggleHost+') [role="group"]')]
+      .filter(el=>inMain(el)&&!el.closest('[inert],[aria-hidden="true"]'));
+    const matches=[];
+    for(const control of groups){
+      const buttons=[...control.querySelectorAll('button[aria-pressed]')].filter(inMain);
+      if(buttons.length!==2)continue;
+      const chat=buttons.find(b=>b.classList.contains('col-start-1'));
+      const work=buttons.find(b=>b.classList.contains('col-start-2'));
+      if(!chat||!work||chat===work)continue;
+      const a=chat.getAttribute('aria-pressed'),b=work.getAttribute('aria-pressed');
+      const mode=a==='true'&&b==='false'?'chat':a==='false'&&b==='true'?'work':null;
+      matches.push({control,mode});
+    }
+    if(matches.length===1)return matches[0];
+    if(!matches.length&&groups.length===1&&groups[0].closest('[class~="@container/home-mode-toggle"]'))
+      return {control:groups[0],mode:null};
+    return null;
   }
   function inspect(allowLight=false) {
     const pages=[...document.querySelectorAll(adapter.activePage)];
@@ -1013,7 +1026,7 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
     if(surfaces.length!==1)throw new Error('required-surface-missing');
     const main=surfaces[0];
     // Side-panel chats are a separate app surface even though they share <main>.
-    const inMain=el=>visible(el)&&!el.closest('[data-app-shell-focus-area="right-panel"],[data-app-shell-focus-area="bottom-panel"],[role="dialog"],[role="alertdialog"]');
+    const inMain=el=>visible(el)&&!el.closest('[data-app-shell-active-page="false"],[data-app-shell-focus-area="right-panel"],[data-app-shell-focus-area="bottom-panel"],[role="dialog"],[role="alertdialog"]');
     const editors=[...main.querySelectorAll(adapter.composer)].filter(inMain);
     const requests=[...main.querySelectorAll(adapter.requestCard)].filter(inMain);
     const submitting=adapter.workSubmittingInput?[...main.querySelectorAll(adapter.workSubmittingInput)].filter(inMain):[];
@@ -1059,7 +1072,7 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
       if(chatReaders.length>1||workReaders.length>1||chatReaders.length&&workReaders.length)
         throw new Error('ambiguous-conversation-reader');
       const noReader=!chatReaders.length&&!workReaders.length;
-      if(noReader)homeControls=inspectHomeControls(page,main,inMain);
+      if(noReader)homeControls=inspectHomeControls(page,inMain);
       const workHome=noReader&&body.closest('[data-codex-composer-root][data-composer-placement="home"]');
       scroll=editor.closest('.thread-scroll-container');
       const workThread=workReaders.length&&scroll?.matches(adapter.workThreadScroll)&&
@@ -1079,8 +1092,6 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
     const nativeHomeColumn=homeWidth&&homeWidth!==main&&main.contains(homeWidth)&&box(homeWidth).width>220?homeWidth:null;
     const composerColumn=columnFor(body,main,true)||nativeHomeColumn,readerColumn=reader?columnFor(reader,main):null;
     if(!composerColumn||(reader&&!readerColumn))throw new Error('unknown-column-owner');
-    // 26.1023 portals the home mode control into the active page titlebar,
-    // outside main. Move only its control group, never the rest of the header.
     const homeMode=homeControls?.control||null;
     // A project home and a new Chat can have a greeting without a mode toggle.
     const greetings=!reader?[...main.querySelectorAll('[class*="thread-content-max-width"]')].filter(el=>
@@ -1114,7 +1125,7 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
       clipCache.set(el,r);return r;
     }
     function pushVisible(el,r,isText=false){const clipped=intersection(r,clippedBounds(isText?el:el.parentElement));if(clipped.width>1&&clipped.height>1&&overlap(clipped,limit))result.push(clipped);}
-    for(const el of container.querySelectorAll('button,a,[role="button"],input,textarea,[contenteditable="true"],[data-composer-body]')) {
+    for(const el of container.querySelectorAll('button,a,[role="button"],[role="tab"],[data-app-shell-tab-controller],[role="menuitem"],input,textarea,[contenteditable="true"],[data-composer-body]')) {
       if(el.closest('[data-bocchi-owned]'))continue;const r=box(el);if(!overlap(r,limit)||!visible(el))continue;pushVisible(el,r);
     }
     const walker=document.createTreeWalker(container,NodeFilter.SHOW_TEXT);let node,count=0;
@@ -1129,13 +1140,6 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
     }
     return result;
   }
-  function freeSpot(container,limit,size,xs,bottomFirst=false) {
-    if(limit.width<size||limit.height<size)return null;const obstacles=occupied(container,limit);
-    const start=bottomFirst?limit.bottom-size:limit.top,end=bottomFirst?limit.top:limit.bottom-size,step=bottomFirst?-8:8;
-    for(let y=start;bottomFirst?y>=end:y<=end;y+=step)for(const x of xs){const r=rect(x,y,size,size);if(r.left>=limit.left&&r.right<=limit.right&&!obstacles.some(o=>overlap(r,o,12)))return r;}
-    return null;
-  }
-
   function updateBackdrop(ctx,left,width) {
     const {main,mainRect,area,panels,mode,body}=ctx;
     if(!backdrop){
@@ -1205,7 +1209,8 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
     for(const el of ctx.stickyHeaders)mark(el,'data-bocchi-native-sticky-header');
     const footer=body.closest('[data-pip-obstacle="thread-footer"]');
     if(footer){
-      const host=footer.parentElement;
+      const parent=footer.parentElement;
+      const host=parent.matches('.thread-composer-column')?parent.parentElement:parent;
       const combinedPaint='div[aria-hidden="true"].background-uNUrfY.combined-vZM0uN.pointer-events-none.absolute.z-0';
       for(const el of [host,...host.children]){
         if(el===body||el.closest('[data-bocchi-owned]')||!visible(el)||el.matches(combinedPaint))continue;
@@ -1405,17 +1410,26 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
       for(const column of columns){mark(column,'data-bocchi-column','left');const r=box(column),margin=parseFloat(getComputedStyle(column).marginLeft)||0;
         property(column,'--bocchi-column-offset',(Math.round((area.left+left-(r.left-margin))*100)/100)+'px');}
       if(ctx.homeMode){
-        // Preserve native mode-control width and typography; translate only its full-width host.
+        // Shift the mode group only, preserving the rest of the toolbar.
         mark(ctx.homeMode,'data-bocchi-home-mode');
         const r=box(ctx.homeMode),shift=parseFloat(getComputedStyle(ctx.homeMode).translate)||0;
-        const nativeCenter=r.left+r.width/2-shift,targetCenter=area.left+left+width/2;
+        const nativeCenter=r.left+r.width/2-shift;
+        let targetCenter=area.left+left+width/2;
+        const bar=ctx.homeMode.closest('[data-app-shell-titlebar],header')||ctx.homeMode.closest(homeToggleHost);
+        for(const button of bar.querySelectorAll('button,[role="button"],[role="tab"],[data-app-shell-tab-controller]')){
+          if(ctx.homeMode.contains(button)||button.contains(ctx.homeMode)||!visible(button))continue;
+          const b=box(button);
+          if(b.top>=r.bottom||b.bottom<=r.top)continue;
+          if(b.right<=nativeCenter-r.width/2)targetCenter=Math.max(targetCenter,b.right+r.width/2+8);
+          if(b.left>=nativeCenter+r.width/2)targetCenter=Math.min(targetCenter,b.left-r.width/2-8);
+        }
         property(ctx.homeMode,'--bocchi-home-shift',(Math.round((targetCenter-nativeCenter)*100)/100)+'px');
       }
-      reconcile();updatePicker(ctx,left,width);updateEnvironmentCap(ctx);updateDecor(ctx,left,width);
+      reconcile();updatePicker(ctx);updateEnvironmentCap(ctx);updateDecor(ctx,left,width);
       // Home-to-conversation navigation may reuse the column. Restore its home
       // offset before measuring the conversation footer's clipping boundary.
       updateReaderClip(ctx);reconcile();
-      const targets=new Set([root,main,ctx.focus||ctx.scroll||main,ctx.composerColumn,ctx.body,ctx.reader,ctx.homeGreeting,ctx.homeMode,...page.querySelectorAll('[data-app-shell-focus-area="right-panel"]')].filter(Boolean));
+      const targets=new Set([root,main,ctx.focus||ctx.scroll||main,ctx.composerColumn,ctx.body,ctx.reader,ctx.homeGreeting,ctx.homeMode,...page.querySelectorAll('[data-app-shell-focus-area="right-panel"],[data-app-shell-titlebar],[data-app-shell-tab-controller]')].filter(Boolean));
       for(const el of observed)if(!targets.has(el)){resize?.unobserve(el);observed.delete(el);}
       for(const el of targets)if(!observed.has(el)){resize?.observe(el);observed.add(el);}
       lastVerifiedContext=ctx;composerMissingSince=null;
@@ -1425,9 +1439,7 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
         activePages:1,modeSource:ctx.modeSource,homeGreetingAligned:!!ctx.homeGreeting,homeModeAligned:!!ctx.homeMode,columnCount:columns.size,
         columns:[...columns].map(el=>{const r=box(el);return{left:Math.round(r.left-area.left),width:Math.round(r.width)};})});
     } catch(error) {
-      // Work replaces its editor briefly on a follow-up send. Keep only the already
-      // verified same-page layout during that bounded gap; never bridge navigation,
-      // ambiguous editors, an unsupported request card, a new surface or an expired lease.
+      // Retain only the verified Work reader across a brief editor remount.
       const prior=lastVerifiedContext,pages=[...document.querySelectorAll(adapter.activePage)];
       const surfaces=pages.length===1?[...pages[0].querySelectorAll(adapter.surface)].filter(visible):[];
       const transient=error?.message==='required-markers-missing'&&prior?.mode==='work'&&['composer','submitting'].includes(prior.inputKind)&&
@@ -1508,7 +1520,7 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
         }
       }
     });
-    observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-app-shell-active-page','data-chatgpt-conversation-selection-target','aria-label','aria-busy','aria-readonly','aria-pressed','data-composer-input-layout','data-composer-input-variant','data-composer-surface-variant','data-codex-composer','data-state','hidden','aria-hidden','contenteditable','inert','data-codex-composer-request-navigation','data-codex-composer-request','data-codex-character-input-boundary','data-codex-composer-root','data-composer-placement','data-pip-anchor-host']});
+    observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-app-shell-active-page','data-chatgpt-conversation-selection-target','aria-label','aria-busy','aria-readonly','aria-pressed','data-composer-markdown','data-app-shell-tab-row','data-composer-input-layout','data-composer-input-variant','data-composer-surface-variant','data-codex-composer','data-state','hidden','aria-hidden','contenteditable','inert','data-codex-composer-request-navigation','data-codex-composer-request','data-codex-character-input-boundary','data-codex-composer-root','data-composer-placement','data-pip-anchor-host']});
     observer.observe(root,{attributes:true,attributeFilter:['data-theme','dir','lang','class']});
     resize=new ResizeObserver(entries=>{
       scheduleClip();

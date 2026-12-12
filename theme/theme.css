@@ -21,7 +21,7 @@ html[data-bocchi-active="true"] [data-bocchi-native-fade="bottom-home"]{backgrou
 /* Docked transcript paints its fade and floor in anchored pseudo-elements. */
 html[data-bocchi-active="true"] [data-bocchi-native-footer-pseudo]::before,
 html[data-bocchi-active="true"] [data-bocchi-native-footer-pseudo]::after{background:transparent!important}
-html[data-bocchi-active="true"] [data-app-shell-active-page="true"] [data-app-shell-titlebar]{background:var(--bocchi-scene-base,#17171e)!important}
+html[data-bocchi-active="true"] :is([data-app-shell-active-page="true"],[data-app-shell-shared-local-frame="true"]:not([data-app-shell-active-page="false"])) [data-app-shell-titlebar]{background:var(--bocchi-scene-base,#17171e)!important}
 html[data-bocchi-active="true"] [data-bocchi-column="left"]{
   box-sizing:border-box!important;width:var(--bocchi-column-width)!important;max-width:var(--bocchi-column-width)!important;
   min-width:0!important;margin-left:var(--bocchi-column-offset,0px)!important;margin-right:auto!important;

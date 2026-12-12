@@ -4,6 +4,7 @@ Keep the fixes that address previously observed problems. Inspect the current cl
 
 | Area | Behavior to preserve | Verification |
 | --- | --- | --- |
+| Local project frame | Resolve the main surface from the shared frame, ignoring inactive threads and panel-only pages | Shared frame, side pane and duplicate main-page fixtures |
 | First launch after tray Exit | Continue within the same click only when the former owner has exited and its port is free | Startup regression and native cold start |
 | Background process exits late | Give a verified windowless process up to 30 seconds and recheck the process list at the end | Startup tests for a 22-second exit, a reopened window and exit during inspection |
 | Login/loading page | Record `waiting-for-page` and keep watching; distinguish actual identity, layout and renderer errors | Readiness and runtime-install tests |

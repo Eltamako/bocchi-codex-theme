@@ -1,11 +1,11 @@
 {
   "schema": "bocchi-codex-adapter/1",
-  "themeVersion": "2.18.1",
-  "appVersion": "26.1201.41126",
-  "packageVersion": "26.1201.5006.0",
-  "activePage": "[data-app-shell-active-page=\"true\"]",
+  "themeVersion": "2.19.0",
+  "appVersion": "26.1209.22210",
+  "packageVersion": "26.1209.2770.0",
+  "activePage": "[data-app-shell-active-page=\"true\"]:not([data-app-shell-shared-local-frame=\"true\"] *), [data-app-shell-shared-local-frame=\"true\"]:not([data-app-shell-active-page=\"false\"]):has([data-app-shell-main-surface] [data-app-shell-focus-area=\"main\"] [data-app-shell-active-page=\"true\"])",
   "surface": "[data-app-shell-main-surface]",
-  "composer": "[data-composer-markdown][contenteditable=\"true\"], [data-codex-composer-root]:is([data-composer-placement=\"thread\"],[data-composer-placement=\"home\"]) [data-composer-body] [data-composer-input] [role=\"presentation\"][data-composer-input-layout] > [data-codex-composer=\"true\"][role=\"textbox\"][contenteditable=\"true\"]",
+  "composer": "[data-composer-markdown][contenteditable=\"true\"], [data-codex-composer-root]:is([data-composer-placement=\"thread\"],[data-composer-placement=\"home\"]) [data-composer-body] [data-composer-input] [role=\"presentation\"][data-composer-input-layout] > [data-codex-composer=\"true\"][role=\"textbox\"][contenteditable=\"true\"], [data-composer-body] [data-composer-input] [role=\"presentation\"][data-composer-input-layout] > .ProseMirror[role=\"textbox\"][aria-multiline=\"true\"][contenteditable=\"true\"]:not([data-codex-composer])",
   "composerBody": "[data-composer-body]",
   "chatReader": "[data-chatgpt-conversation-selection-target][data-thread-find-target=\"conversation\"]",
   "localWorkComposer": "[data-codex-composer=\"true\"]",
@@ -14,7 +14,7 @@
     "Ask ChatGPT",
     "Message ChatGPT"
   ],
-  "status": "windows-2.18.1-released",
+  "status": "windows-2.19.0-released",
   "validationScope": "See docs/验证记录.md and docs/en/validation.md for release checks and limits.",
   "visualDesign": "six-wallpapers-matched-scenes-and-poster-r1",
   "assetPolicy": "Approved native main images preserved; registered winter floor and quiet poster plate; uniform framing and CSS masks",
@@ -41,6 +41,6 @@
   "workReader": "[data-thread-user-message-navigation-content=\"true\"][data-mcp-app-portal-target=\"true\"]",
   "workSubmittingInput": "[data-composer-input] > [role=\"textbox\"][aria-busy=\"true\"][aria-readonly=\"true\"][data-composer-input-layout=\"multiline\"][data-composer-input-variant=\"default\"]",
   "inputStateRevision": "native-shell-20261106",
-  "bundleInspectedOn": "2026-12-10",
+  "bundleInspectedOn": "2026-12-12",
   "webviewArchive": "webview.asar"
 }
