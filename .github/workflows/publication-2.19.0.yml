@@ -1,0 +1,82 @@
+name: Publish Windows 2.19.0
+on:
+  push:
+    branches: ['publication/2.19.0']
+permissions:
+  contents: read
+concurrency:
+  group: bocchi-publication-v2.19.0
+  cancel-in-progress: false
+env:
+  BOCCHI_RELEASE_COMMIT: 'd26c5dc7fb448fa02235f20929170cc335279052'
+  BOCCHI_TAG: 'v2.19.0'
+jobs:
+  package:
+    if: github.event.created && github.repository == 'Eltamako/bocchi-codex-theme'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: automation
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 'd26c5dc7fb448fa02235f20929170cc335279052'
+          path: release-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Build the verified release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C release-source rev-parse HEAD)" = "$BOCCHI_RELEASE_COMMIT"
+          curl --fail --silent --show-error --location --retry 2 \
+            https://nodejs.org/dist/v24.19.0/win-x64/node.exe \
+            --output "$RUNNER_TEMP/bocchi-node.exe"
+          python automation/.github/publication-assets.py release-source "$RUNNER_TEMP/bocchi-node.exe" release-assets
+          cd release-assets
+          sha256sum --check ../automation/.github/publication-expected.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-windows-2.19.0
+          path: release-assets/
+          if-no-files-found: error
+          retention-days: 5
+  publish:
+    needs: package
+    if: github.event.created && github.repository == 'Eltamako/bocchi-codex-theme'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-windows-2.19.0
+          path: release-assets
+      - name: Verify and publish the three approved files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum --check <<'HASHES'
+          f75bef8dce34013903bb2934a34918ffd465b445fe2a1b51d03e6e70681c51bc  Bocchi-Codex-Theme-2.19.0-windows-x64.zip
+          6e3dcae58c357d175ca6d1ad60f4352c350dc2ce7ef4c76a63d58d557a056513  Bocchi-Codex-Theme-2.19.0-source.zip
+          69ea72e5614fe74f7385c32b60cd653bb388b67c8b33333a4e59ff37f24d5c81  SHA256SUMS.txt
+          HASHES
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/release/2.19.0" --jq .object.sha)" = "$BOCCHI_RELEASE_COMMIT"
+          if gh release view "$BOCCHI_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo 'The release already exists.' >&2
+            exit 1
+          fi
+          unzip -p Bocchi-Codex-Theme-2.19.0-source.zip Bocchi-Codex-Theme/docs/release-2.19.0.md > "$RUNNER_TEMP/release-notes.md"
+          gh release create "$BOCCHI_TAG" \
+            Bocchi-Codex-Theme-2.19.0-windows-x64.zip \
+            Bocchi-Codex-Theme-2.19.0-source.zip \
+            SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$BOCCHI_RELEASE_COMMIT" --latest \
+            --title 'Bocchi Codex Theme 2.19.0 · 新版 Codex / Windows x64' \
+            --notes-file "$RUNNER_TEMP/release-notes.md"
