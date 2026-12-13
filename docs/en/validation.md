@@ -1,5 +1,11 @@
 # Windows theme validation
 
+## 2.20.0
+
+- Verified Codex 26.1209.41427 and Windows x64 package 26.1209.5187.0. Inspected shared project frames, transcripts, composer, preview, toolbar and edge paint.
+- Browser fixtures check that switching cached project conversations retains the wallpaper and moves the reading area and input styling to the visible conversation.
+- Checked native controls in a standard window and tested installer and startup logic in isolated copies. Cold start, the original project and phone handoff still need live testing.
+
 ## 2.19.0
 
 - Inspected the Codex 26.1209.22210 UI archive and Windows x64 package 26.1209.2770.0. Measured toolbar buttons and the composer in the running Work window.

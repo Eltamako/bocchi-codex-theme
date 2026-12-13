@@ -207,6 +207,28 @@ try{
  const single=await settle(page,'winter-night');
  assert.deepEqual([single.ready,single.hasPanel],[true,false]);
  assert.equal(await page.locator('.bocchi-backdrop').count(),1);
+ // A retained project can change threads without replacing its main surface.
+ const originalBackdrop=await page.locator('.bocchi-backdrop').elementHandle();
+ for(const next of ['cached-local','active-local']){
+  await page.evaluate(next=>{
+   for(const pane of document.querySelectorAll('.active-local,.cached-local')){
+    const active=pane.classList.contains(next);
+    pane.style.contentVisibility=active?'visible':'hidden';
+    pane.setAttribute('data-app-shell-active-page',String(active));
+   }
+  },next);
+  await page.waitForFunction(next=>{
+   const readers=document.querySelectorAll('[data-bocchi-reader]');
+   return readers.length===1&&readers[0].closest('.'+next)!==null;
+  },next,{timeout:5000});
+  const current=await settle(page,'winter-night');
+  assert.deepEqual([current.mode,current.reader,current.starryVisible],['work',true,true]);
+  assert(await originalBackdrop.evaluate(node=>node===document.querySelector('.bocchi-backdrop')));
+  assert.equal(await page.locator('[data-app-shell-active-page="false"] [data-bocchi-input-body]').count(),0);
+ }
+ await originalBackdrop.dispose();
+ results.push({test:'26.1209.41427 switching cached project threads retains the selected wallpaper and follows the visible reader',passed:true});
+
  await page.evaluate(()=>window.__BOCCHI_THEME__.remove());
  assert.equal(await page.locator('[data-bocchi-owned]').count(),0);
  results.push({test:'26.1209 shared local frame resolves a single active thread with both open and closed side pane',passed:true});

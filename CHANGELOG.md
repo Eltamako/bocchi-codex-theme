@@ -1,5 +1,12 @@
 # 更新记录 / Changelog
 
+## 2.20.0 · Windows 客户端适配
+
+- 适配 Codex 26.1209.41427，Windows x64 安装包 26.1209.5187.0。
+- 沿用共享项目窗口修复，新增项目内切换已打开对话的自动化检查。
+
+Supports the updated Windows build and adds regression coverage for switching between cached project conversations.
+
 ## 2.19.0 · 新版标题栏与输入区
 
 - 适配 Codex 26.1209.22210，Windows x64 安装包 26.1209.2770.0。
