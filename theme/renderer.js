@@ -1,6 +1,6 @@
 async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpaperId, selectionBridge, sticker, bandSticker, appVersion, leaseUntil, installGeneration, loaderGeneration, previewTopMode = "A+++", messages, language = "auto", systemLanguage = "en"}) {
   // This adapter is deliberately tied to the inspected desktop build.
-  if (!adapter || adapter.schema !== 'bocchi-codex-adapter/1' || adapter.themeVersion !== '2.20.0' || appVersion !== adapter.appVersion)
+  if (!adapter || adapter.schema !== 'bocchi-codex-adapter/1' || adapter.themeVersion !== '2.21.0' || appVersion !== adapter.appVersion)
     return {installed:false, reason:'version-mismatch'};
   if (!Number.isFinite(leaseUntil) || leaseUntil <= Date.now()) return {installed:false, reason:'expired-loader-lease'};
   if (typeof css !== 'string' || /@import\b|url\s*\(/i.test(css)) return {installed:false, reason:'nonlocal-stylesheet'};
@@ -1273,13 +1273,10 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
     if(ctx.inputKind==='request-card'){
       // The card owns its interactions and visual surface; only backdrop and reading columns persist.
       discard(stage);stage=null;discard(side);side=null;discard(inputDetails);inputDetails=null;
-      for(const sidebar of document.querySelectorAll('[data-app-shell-left-panel-appearance]')){
-        const owner=sidebar.closest('[data-app-shell-active-page]');if(visible(sidebar)&&(!owner||owner===ctx.page))mark(sidebar,'data-bocchi-sidebar');
-      }
       Object.assign(state,{decorations:false,sidebarSticker:false,emptySticker:false,emptyPage:false,scrapbook:{setlist:false,ticket:false,bandSticker:false,bandStickerBounds:null,sticker:false,gap:12}});
       return;
     }
-    const {main,page,area,panels,editor,body,reader,homeGreeting,homeMode}=ctx;
+    const {main,area,panels,editor,body,reader,homeGreeting,homeMode}=ctx;
     const blocked=[...document.querySelectorAll('[role="dialog"],[role="alertdialog"],[role="menu"],[data-radix-popper-content-wrapper]')].some(el=>!el.closest('[data-bocchi-owned]')&&visible(el));
     const hasMessages=!!main.querySelector('[data-local-conversation-user-anchor],[data-user-message-bubble="true"],[data-message-author-role],[data-message-id],[data-markdown-text-style="assistant-message"]');
     const isHome=!!homeGreeting&&!reader&&!hasMessages;
@@ -1331,9 +1328,6 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
     else if(empty)discard(empty);
     // The homepage owns the box Bocchi. Never insert a second copy in the sidebar.
     discard(side);side=null;
-    for(const sidebar of document.querySelectorAll('[data-app-shell-left-panel-appearance]')){
-      const owner=sidebar.closest('[data-app-shell-active-page]');if(visible(sidebar)&&(!owner||owner===page))mark(sidebar,'data-bocchi-sidebar');
-    }
     const inputRoot=body.closest('.ComposerLayoutRoot-XCKS7O')||body;
     let detailHost=inputRoot.parentElement;
     while(detailHost&&getComputedStyle(detailHost).display==='contents')detailHost=detailHost.parentElement;
@@ -1402,6 +1396,10 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
       else{left=Math.min(180,Math.max(76,area.width*.09));width=Math.min(740,Math.max(580,area.width*.555));}
       left=Math.round(left*10)/10;width=Math.round(Math.min(width,area.width-left-24));
       mark(root,'data-bocchi-active');mark(root,'data-bocchi-mode',mode);mark(root,'data-bocchi-panel',String(hasPanel));mark(root,'data-bocchi-compact',String(compact));
+      for(const sidebar of document.querySelectorAll('#app-shell-sidebar')){
+        const owner=sidebar.closest('[data-app-shell-active-page]');
+        if((!owner||owner===page)&&visible(sidebar))mark(sidebar,'data-bocchi-sidebar');
+      }
       mark(main,'data-bocchi-surface');mark(ctx.body,'data-bocchi-input-body');if(reader)mark(reader,'data-bocchi-reader');
       property(root,'--bocchi-wallpaper','url('+JSON.stringify(wallpaperUrl)+')');
       property(root,'--bocchi-scene-base',currentAssets.tone.css);

@@ -57,7 +57,7 @@ function fixture(mode='chat',kind='composer'){
  const input=kind==='request-card'?'<div data-codex-composer-request-navigation="true">Native request card</div>':kind==='submitting'?'<div data-composer-surface-variant="default" role="presentation" inert><div data-composer-body><div data-composer-input><div role="textbox" aria-busy="true" aria-readonly="true" data-composer-input-layout="multiline" data-composer-input-variant="default">Submitting</div></div></div></div>':`<div data-composer-body><div data-composer-markdown contenteditable="true" ${mode==='work'?'data-codex-composer="true"':''} aria-label="Ask ChatGPT" role="textbox">Fixture composer</div></div>`;
  return `<!doctype html><html lang="zh-CN" data-theme="light"><head><style>
  *{box-sizing:border-box}body{margin:0;font:16px system-ui;color:#ddd}html[data-theme=light] body{color:#333;background:#eee}html[data-theme=dark] body{background:#17171e;color:#eee}aside{position:absolute;width:240px;inset:0 auto 0 0;background:#222}main{position:relative;margin-left:240px;width:calc(100% - 240px);height:900px}header{height:56px}section{height:844px;position:relative}.thread-scroll-container{height:100%;position:relative}.mx-auto{margin-left:auto;margin-right:auto}.max-w-chat{max-width:720px;width:90%}.reader{height:520px;padding:24px}footer{position:absolute;bottom:32px;left:0;right:0}[data-composer-body]{padding:20px;border:1px solid #888;border-radius:24px;min-height:100px}[contenteditable]{min-height:50px}.sidebar-title{padding:22px}h1{margin:0 0 16px}
- </style></head><body><div data-app-shell-active-page="true"><aside data-app-shell-left-panel-appearance><div class="sidebar-title">Fixture sidebar</div></aside><main data-app-shell-main-surface="default"><header data-app-shell-titlebar="true"><span>Windows titlebar fixture</span></header><section data-app-shell-focus-area="main"><div class="thread-scroll-container" data-pip-anchor-host="codex-main-thread"><div class="reader mx-auto max-w-chat" ${reader}><h1>孤独摇滚 · ${mode} 测试夹具</h1><p>阅读区与输入框布局验证。这里不包含用户聊天内容。</p></div><footer data-thread-scroll-footer="true"><div class="mx-auto max-w-chat" data-pip-obstacle="thread-footer"><div data-codex-composer-root data-composer-placement="thread">${input}</div></div></footer></div></section></main></div></body></html>`;
+ </style></head><body><div data-app-shell-active-page="true"><aside id="app-shell-sidebar"><div data-sidebar-navigation-root class="sidebar-navigation sidebar-title" style="border-start-start-radius:16px">Fixture sidebar</div></aside><main data-app-shell-main-surface="default"><header data-app-shell-titlebar="true"><span>Windows titlebar fixture</span></header><section data-app-shell-focus-area="main"><div class="thread-scroll-container" data-pip-anchor-host="codex-main-thread"><div class="reader mx-auto max-w-chat" ${reader}><h1>孤独摇滚 · ${mode} 测试夹具</h1><p>阅读区与输入框布局验证。这里不包含用户聊天内容。</p></div><footer data-thread-scroll-footer="true"><div class="mx-auto max-w-chat" data-pip-obstacle="thread-footer"><div data-codex-composer-root data-composer-placement="thread">${input}</div></div></footer></div></section></main></div></body></html>`;
 }
 async function install(page,overrides={},renderer=source){
  await page.addScriptTag({content:renderer});
@@ -295,6 +295,7 @@ try{
  results.push({test:'26.1209 home mode switch yields to adjacent project actions in the same row',passed:true});
 
  const nativeThread=richWorkThread
+  .replace('data-pip-obstacle="thread-footer"','data-pip-obstacle="thread-footer" data-thread-footer-opaque')
   .replace('<header data-app-shell-titlebar="true"><span>Windows titlebar fixture</span></header>',
    '<header data-app-shell-titlebar="true" data-app-shell-tab-row="true"><div role="toolbar"><button id="project">Project</button><div data-app-shell-tab-controller="main" id="native-tab"></div><button id="share">Share</button><button id="more">…</button><button id="side">+</button></div></header>')
   .replace('<footer data-thread-scroll-footer="true">','<div class="footer-A8ZvKV pointer-events-none absolute inset-x-0 z-20"><footer data-thread-scroll-footer="true"><div data-pip-obstacle="thread-footer-leading"><button>Action</button></div><div class="thread-composer-column">')
@@ -306,6 +307,7 @@ try{
    '#native-tab{position:absolute;right:124px;top:6px;width:120px;height:32px}',
    '.thread-composer-column{display:contents}.footer-A8ZvKV{position:absolute;inset:auto 0 0}.footer-A8ZvKV footer{position:relative;bottom:0}',
    '.footer-A8ZvKV:before,.footer-A8ZvKV:after{content:"";position:absolute;inset:0;background:linear-gradient(black,transparent)}',
+   '.footer-A8ZvKV:has([data-thread-composer-backdrop] [data-composer-body]):has([data-thread-footer-opaque]):before{top:-32px;background:linear-gradient(to bottom,transparent,#181818 32px);bottom:0}',
    '[data-pip-obstacle="thread-footer-leading"]{height:36px}',
    '</style>'].join(''));
  await page.setViewportSize({width:1517,height:996});
@@ -313,6 +315,23 @@ try{
  const threadState=await install(page,{initialWallpaperId:'winter-night'});
  assert(threadState.ready&&threadState.edgePaint.footerPseudoClear);
  assert.equal(threadState.starryBounds.top+threadState.starryBounds.height/2,23);
+ const sidebarColors=()=>page.locator('#app-shell-sidebar').evaluate(el=>{
+  const nav=getComputedStyle(el.querySelector('[data-sidebar-navigation-root]'));
+  return [getComputedStyle(el).backgroundColor,nav.backgroundColor,nav.borderTopLeftRadius];
+ });
+ const themedSidebar=['rgba(0, 0, 0, 0)','rgb(25, 24, 31)','16px'];
+ assert.deepEqual(await sidebarColors(),themedSidebar);
+ for(const open of [false,true]){
+  await page.evaluate(open=>{
+   document.querySelector('#app-shell-sidebar').hidden=!open;
+   const main=document.querySelector('main');
+   main.style.marginLeft=open?'':'0px';main.style.width=open?'':'100%';
+  },open);
+  await settle(page,'winter-night');
+  assert.equal(await page.locator('#app-shell-sidebar[data-bocchi-sidebar]').count(),Number(open));
+ }
+ assert.deepEqual(await sidebarColors(),themedSidebar);
+ assert.equal(await page.locator('.footer-A8ZvKV').evaluate(el=>getComputedStyle(el,'::before').backgroundImage),'none');
  const checkButtons=async()=>page.evaluate(()=>{
   const sign=document.querySelector('.bocchi-picker-trigger');
   const b=sign.getBoundingClientRect();
@@ -339,6 +358,9 @@ try{
  assert.equal(await page.locator('.bocchi-picker-trigger').count(),0);
  assert.notEqual(await page.locator('.footer-A8ZvKV').evaluate(el=>getComputedStyle(el,'::before').backgroundImage),'none');
  results.push({test:'26.1209 narrow header avoids the native tab and restores the footer on pause',passed:true});
+ assert.deepEqual(await sidebarColors(),['rgb(34, 34, 34)','rgba(0, 0, 0, 0)','16px']);
+ assert.equal(await page.locator('.footer-A8ZvKV').evaluate(el=>getComputedStyle(el,'::before').top),'-32px');
+ results.push({test:'26.1212 sidebar toggle preserves native corners and pause restores sidebar and opaque footer',passed:true});
  await page.setViewportSize({width:1440,height:900});
 
 
@@ -508,6 +530,7 @@ try{
  await setFixture(page,fixture('work','request-card'));
  await page.locator('[data-codex-composer-root]').evaluate(el=>{el.removeAttribute('data-codex-composer-root');el.removeAttribute('data-composer-placement');el.setAttribute('data-codex-composer-request','true');el.setAttribute('data-codex-character-input-boundary','true');});
  assert.equal((await install(page)).inputKind,'request-card');
+ assert.deepEqual(await sidebarColors(),themedSidebar);
  results.push({test:'26.1023 dedicated Work request boundary',passed:true});
  // Native 26.1023 regressions: portalled home controls, paint-only footer
  // surfaces and the nested DIL viewport. No real chat contents in fixtures.

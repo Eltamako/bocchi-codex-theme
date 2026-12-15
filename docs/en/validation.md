@@ -1,5 +1,11 @@
 # Windows theme validation
 
+## 2.21.0
+
+- Checked Codex 26.1212.21740, Windows x64 package 26.1212.2500.0, native controls, project frame, composer and preview structure.
+- Browser fixtures cover the updated sidebar toggle, Work request cards, corner radius, footer gradient and cleanup on pause. Existing tests cover project switching and multiple windows.
+- Installation and startup logic were checked in isolated copies. Native cold start and phone handoff remain unverified.
+
 ## 2.20.0
 
 - Verified Codex 26.1209.41427 and Windows x64 package 26.1209.5187.0. Inspected shared project frames, transcripts, composer, preview, toolbar and edge paint.

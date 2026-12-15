@@ -1,5 +1,12 @@
 # 更新记录 / Changelog
 
+## 2.21.0 · Windows 侧栏适配
+
+- 适配 Codex 26.1212.21740，Windows x64 安装包 26.1212.2500.0。
+- 恢复新版侧栏配色，保留原生圆角。补测收放侧栏及暂停后恢复输入框背景。
+
+Restores sidebar colors on the updated Windows build. New checks cover sidebar toggling, native corners and restoration of the composer background on pause.
+
 ## 2.20.0 · Windows 客户端适配
 
 - 适配 Codex 26.1209.41427，Windows x64 安装包 26.1209.5187.0。
