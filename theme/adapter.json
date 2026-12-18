@@ -1,8 +1,8 @@
 {
   "schema": "bocchi-codex-adapter/1",
-  "themeVersion": "2.21.0",
-  "appVersion": "26.1212.21740",
-  "packageVersion": "26.1212.2500.0",
+  "themeVersion": "2.22.0",
+  "appVersion": "26.1215.22330",
+  "packageVersion": "26.1215.2850.0",
   "activePage": "[data-app-shell-active-page=\"true\"]:not([data-app-shell-shared-local-frame=\"true\"] *), [data-app-shell-shared-local-frame=\"true\"]:not([data-app-shell-active-page=\"false\"]):has([data-app-shell-main-surface] [data-app-shell-focus-area=\"main\"] [data-app-shell-active-page=\"true\"])",
   "surface": "[data-app-shell-main-surface]",
   "composer": "[data-composer-markdown][contenteditable=\"true\"], [data-codex-composer-root]:is([data-composer-placement=\"thread\"],[data-composer-placement=\"home\"]) [data-composer-body] [data-composer-input] [role=\"presentation\"][data-composer-input-layout] > [data-codex-composer=\"true\"][role=\"textbox\"][contenteditable=\"true\"], [data-composer-body] [data-composer-input] [role=\"presentation\"][data-composer-input-layout] > .ProseMirror[role=\"textbox\"][aria-multiline=\"true\"][contenteditable=\"true\"]:not([data-codex-composer])",
@@ -14,7 +14,7 @@
     "Ask ChatGPT",
     "Message ChatGPT"
   ],
-  "status": "windows-2.21.0-released",
+  "status": "windows-2.22.0-released",
   "validationScope": "See docs/验证记录.md and docs/en/validation.md for release checks and limits.",
   "visualDesign": "six-wallpapers-matched-scenes-and-poster-r1",
   "assetPolicy": "Approved native main images preserved; registered winter floor and quiet poster plate; uniform framing and CSS masks",
@@ -41,6 +41,6 @@
   "workReader": "[data-thread-user-message-navigation-content=\"true\"][data-mcp-app-portal-target=\"true\"]",
   "workSubmittingInput": "[data-composer-input] > [role=\"textbox\"][aria-busy=\"true\"][aria-readonly=\"true\"][data-composer-input-layout=\"multiline\"][data-composer-input-variant=\"default\"]",
   "inputStateRevision": "native-shell-20261106",
-  "bundleInspectedOn": "2026-12-15",
+  "bundleInspectedOn": "2026-12-18",
   "webviewArchive": "webview.asar"
 }

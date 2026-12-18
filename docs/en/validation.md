@@ -1,5 +1,11 @@
 # Windows theme validation
 
+## 2.22.0
+
+- Checked Codex 26.1215.22330, Windows x64 package 26.1215.2850.0, native control positions, project frames, Chat, Work, sidebar, header and preview structure.
+- Browser tests resize the header controls and composer toolbar independently at a fixed window size. They check STARRY clearance and transcript clipping, along with project switching, image previews and cleanup on pause.
+- Installation and startup logic were checked in isolated copies. Native cold start and phone handoff remain unverified.
+
 ## 2.21.0
 
 - Checked Codex 26.1212.21740, Windows x64 package 26.1212.2500.0, native controls, project frame, composer and preview structure.

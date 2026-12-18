@@ -1,5 +1,12 @@
 # 更新记录 / Changelog
 
+## 2.22.0 · Windows 标题栏与输入区适配
+
+- 适配 Codex 26.1215.22330，Windows x64 安装包 26.1215.2850.0。
+- 右上角按钮组改变宽度时，STARRY 自动让位。输入框工具区单独改变高度时，同步更新正文裁切位置。
+
+STARRY now adapts to changes in the width of the header controls. The reading area follows the height of the composer toolbar even when the window size stays the same.
+
 ## 2.21.0 · Windows 侧栏适配
 
 - 适配 Codex 26.1212.21740，Windows x64 安装包 26.1212.2500.0。

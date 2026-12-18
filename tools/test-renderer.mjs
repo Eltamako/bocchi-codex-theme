@@ -362,6 +362,38 @@ try{
  assert.equal(await page.locator('.footer-A8ZvKV').evaluate(el=>getComputedStyle(el,'::before').top),'-32px');
  results.push({test:'26.1212 sidebar toggle preserves native corners and pause restores sidebar and opaque footer',passed:true});
  await page.setViewportSize({width:1440,height:900});
+ const overlayThread=nativeThread.replace(/<header .*?<\/header>/,
+  '<header data-app-shell-titlebar="true" data-app-shell-overlay-controls="true" data-pip-obstacle="app-shell-header">'+
+  '<div data-app-shell-header-slot="end" style="display:flex;justify-content:flex-end">'+
+  '<div data-app-shell-control-edge="right" style="width:108px;height:46px">'+
+  '<button id="edge-action" style="position:relative;width:100%">Share</button></div></div></header>');
+ await setFixture(page,overlayThread);
+ await install(page,{initialWallpaperId:'winter-night'});
+ const edgeGeometry=()=>page.evaluate(()=>{
+  const sign=document.querySelector('.bocchi-picker-trigger').getBoundingClientRect();
+  const action=document.querySelector('#edge-action').getBoundingClientRect();
+  const leading=document.querySelector('[data-pip-obstacle="thread-footer-leading"]').getBoundingClientRect();
+  return {gap:action.left-sign.right,clipError:window.__BOCCHI_THEME__.state.readerClip.boundary-leading.top};
+ });
+ const originalEdge=await edgeGeometry();
+ assert(originalEdge.gap>=8&&Math.abs(originalEdge.clipError)<=1);
+ for(const [width,height] of [[244,36],[244,74],[108,74],[108,36]]){
+  await page.evaluate(([w,h])=>{
+   document.querySelector('[data-app-shell-control-edge]').style.width=w+'px';
+   document.querySelector('[data-pip-obstacle="thread-footer-leading"]').style.height=h+'px';
+  },[width,height]);
+  await page.waitForFunction(gap=>{
+   const sign=document.querySelector('.bocchi-picker-trigger').getBoundingClientRect();
+   const action=document.querySelector('#edge-action').getBoundingClientRect();
+   const top=document.querySelector('[data-pip-obstacle="thread-footer-leading"]').getBoundingClientRect().top;
+   return Math.abs(action.left-sign.right-gap)<=1&&Math.abs(window.__BOCCHI_THEME__.state.readerClip.boundary-top)<=1;
+  },originalEdge.gap,{timeout:5000});
+  assert(await checkButtons());
+  assert.equal((await settle(page,'winter-night')).edgePaint.footerPseudoClear,true);
+ }
+ await page.evaluate(()=>window.__BOCCHI_THEME__.remove());
+ results.push({test:'26.1215 overlay controls and leading footer resize independently of the window',passed:true});
+
 
 
  await setFixture(page,fixture());

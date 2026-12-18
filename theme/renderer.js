@@ -1,6 +1,6 @@
 async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpaperId, selectionBridge, sticker, bandSticker, appVersion, leaseUntil, installGeneration, loaderGeneration, previewTopMode = "A+++", messages, language = "auto", systemLanguage = "en"}) {
   // This adapter is deliberately tied to the inspected desktop build.
-  if (!adapter || adapter.schema !== 'bocchi-codex-adapter/1' || adapter.themeVersion !== '2.21.0' || appVersion !== adapter.appVersion)
+  if (!adapter || adapter.schema !== 'bocchi-codex-adapter/1' || adapter.themeVersion !== '2.22.0' || appVersion !== adapter.appVersion)
     return {installed:false, reason:'version-mismatch'};
   if (!Number.isFinite(leaseUntil) || leaseUntil <= Date.now()) return {installed:false, reason:'expired-loader-lease'};
   if (typeof css !== 'string' || /@import\b|url\s*\(/i.test(css)) return {installed:false, reason:'nonlocal-stylesheet'};
@@ -1427,7 +1427,11 @@ async function installBocchiTheme({adapter, css, wallpaperCatalog, initialWallpa
       // Home-to-conversation navigation may reuse the column. Restore its home
       // offset before measuring the conversation footer's clipping boundary.
       updateReaderClip(ctx);reconcile();
-      const targets=new Set([root,main,ctx.focus||ctx.scroll||main,ctx.composerColumn,ctx.body,ctx.reader,ctx.homeGreeting,ctx.homeMode,...page.querySelectorAll('[data-app-shell-focus-area="right-panel"],[data-app-shell-titlebar],[data-app-shell-tab-controller]')].filter(Boolean));
+      // The overlay controls and footer can resize without a window or editor resize.
+      const targets=new Set([root,main,ctx.focus||ctx.scroll||main,ctx.composerColumn,ctx.body,ctx.reader,
+        ctx.homeGreeting,ctx.homeMode,ctx.body.closest('[data-thread-scroll-footer]'),
+        ...page.querySelectorAll('[data-app-shell-focus-area="right-panel"],[data-app-shell-titlebar],[data-app-shell-tab-controller],[data-app-shell-titlebar] [data-app-shell-control-edge]')
+      ].filter(Boolean));
       for(const el of observed)if(!targets.has(el)){resize?.unobserve(el);observed.delete(el);}
       for(const el of targets)if(!observed.has(el)){resize?.observe(el);observed.add(el);}
       lastVerifiedContext=ctx;composerMissingSince=null;
