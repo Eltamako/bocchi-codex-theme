@@ -1,5 +1,10 @@
 # Windows theme validation
 
+## 2.22.1
+
+- Reproduced the previous failure with PowerShell 5.1 and 7 on 26.1215.40051 / 26.1215.4371.0. Checked the corrected main app selection and installation.
+- Fixtures cover entry order, missing and duplicate IDs, the standalone helper and a shared desktop host. Cold start, live Skydive coexistence and phone handoff remain unverified.
+
 ## 2.22.0
 
 - Checked Codex 26.1215.22330, Windows x64 package 26.1215.2850.0, native control positions, project frames, Chat, Work, sidebar, header and preview structure.

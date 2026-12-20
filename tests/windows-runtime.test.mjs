@@ -31,7 +31,7 @@ function discoveryContext(list,browserIds=['owner','owner']){
 }
 
 test('Windows discovery keeps both main and routed windows between two browser-identity probes',async()=>{
- const targets=[page('main'),page('task',route),page('web','https://chatgpt.com'),{...page('frame'),type:'iframe'},page('query','app://-/index.html?initialRoute=/local/not-a-uuid')];
+ const targets=[page('main'),page('task',route),page('companion','codex://skydive'),page('web','https://chatgpt.com'),{...page('frame'),type:'iframe'},page('query','app://-/index.html?initialRoute=/local/not-a-uuid')];
  const {context,calls}=discoveryContext(targets);
  assert.deepEqual(JSON.parse(JSON.stringify(await context.getTargets())),targets.slice(0,2));
  assert.deepEqual(calls,['http://127.0.0.1:9347/json/version','http://127.0.0.1:9347/json/list','http://127.0.0.1:9347/json/version']);
@@ -52,10 +52,10 @@ test('Windows discovery rejects browser swaps, duplicate targets and substituted
  }
 });
 
-test('Windows payload uses the current 2.22.0 adapter, six real wallpapers and bounded renderer assets',async()=>{
+test('Windows payload uses the current 2.22.1 adapter, six real wallpapers and bounded renderer assets',async()=>{
  const release=JSON.parse(await fs.readFile(path.join(root,'release.json'),'utf8'));
- assert.equal(release.releaseVersion,'2.22.0');assert.equal(release.themeVersion,'2.22.0');assert.equal(release.launcherVersion,'1.3.2');
- assert.equal(release.appVersion,'26.1215.22330');assert.equal(release.packageVersion,'26.1215.2850.0');
+ assert.equal(release.releaseVersion,'2.22.1');assert.equal(release.themeVersion,'2.22.1');assert.equal(release.launcherVersion,'1.3.3');
+ assert.equal(release.appVersion,'26.1215.40051');assert.equal(release.packageVersion,'26.1215.4371.0');
  const context={root,fs,path,state:{platform:'win32',appVersion:release.appVersion,packageVersion:release.packageVersion},process:{platform:'win32'},catalogReader:new WallpaperCatalog(path.join(root,'theme')),assetCache:null,createHash,validatePng};
  // The shared integration has an additional exact platform validator. Exercise
  // it when present instead of forbidding its existence in a source checkout.
@@ -84,8 +84,8 @@ function assertWindowsProbe(result){
  assert.deepEqual(result.forbidden,[]);
  assert.equal(result.summary.state,'paused');
  assert.equal(result.summary.payloadPlatform,'win32');
- assert.equal(result.summary.appVersion,'26.1215.22330');
- assert.equal(result.summary.packageVersion,'26.1215.2850.0');
+ assert.equal(result.summary.appVersion,'26.1215.40051');
+ assert.equal(result.summary.packageVersion,'26.1215.4371.0');
  assert.equal(result.summary.cacheSame,true);
  assert.deepEqual(result.summary.targets,['main','task']);
  assert.equal(result.summary.wallpapers.length,6);

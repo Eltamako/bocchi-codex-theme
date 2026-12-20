@@ -860,11 +860,13 @@ function ConvertTo-DreamSkinCodexInstall {
     if (-not $PSBoundParameters.ContainsKey('Manifest')) {
       $Manifest = Get-AppxPackageManifest -Package $Package -ErrorAction Stop
     }
-    $applications = @($Manifest.Package.Applications.Application | Where-Object {
-      "$($_.Executable)".Replace('/', '\') -ieq 'app\ChatGPT.exe'
-    })
+    # The Skydive entry shares ChatGPT.exe but activates the native companion.
+    $applications = @($Manifest.Package.Applications.Application | Where-Object { $_.Id -ceq 'App' })
     if ($applications.Count -ne 1) { return $null }
-    $applicationId = "$($applications[0].Id)"
+    $main = $applications[0]
+    if ("$($main.Executable)".Replace('/', '\') -ine 'app\ChatGPT.exe' -or
+        $main.EntryPoint -cne 'Windows.FullTrustApplication' -or "$($main.Parameters)") { return $null }
+    $applicationId = "$($main.Id)"
   } catch {
     $script:BocchiPackageDiscoveryFailure = 'CODEX_MANIFEST_READ_FAILED: ' + $_.Exception.HResult
     return $null

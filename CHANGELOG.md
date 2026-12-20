@@ -1,5 +1,12 @@
 # 更新记录 / Changelog
 
+## 2.22.1 · Windows 启动修复
+
+- 适配 Codex 26.1215.40051，Windows x64 安装包 26.1215.4371.0，启动器 1.3.3。
+- 修复 ChatGPT 和 Skydive 共用程序路径导致的入口识别错误，保留会话保护。
+
+Selects the main ChatGPT app when Windows also registers Skydive. The launcher still protects existing desktop sessions.
+
 ## 2.22.0 · Windows 标题栏与输入区适配
 
 - 适配 Codex 26.1215.22330，Windows x64 安装包 26.1215.2850.0。

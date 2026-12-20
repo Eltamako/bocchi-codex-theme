@@ -81,7 +81,9 @@ function Get-BocchiOtherDesktopClients {
     $_.ExecutablePath -and
     (Test-DreamSkinPathEqual -Left $_.ExecutablePath -Right $Codex.Executable) -and
     ([string]$_.CommandLine -notmatch '(?:^|\s)"?--type(?:=|\s)')
-  }|Select-Object ProcessId,CreationDate,ExecutablePath)
+  }|Select-Object ProcessId,CreationDate,ExecutablePath,@{Name='FromSkydive';Expression={
+    [string]$_.CommandLine -cmatch '(?:^|\s)"?--open-skydive"?(?=\s|$)'
+  }})
 }
 $script:BocchiStartupId=[Guid]::NewGuid().ToString('N')
 $script:BocchiStartupTrace=@()
@@ -171,6 +173,10 @@ function Assert-BocchiNoParallelDesktop {
   $kind=Get-BocchiParallelState $others
   $ids=($others|ForEach-Object{[string]$_.ProcessId}) -join ', '
   Write-BocchiStartupTrace ('blocked-'+$kind) $Own
+  # A persistent host is still a real desktop client, even when opened by Skydive.
+  if($kind -ne 'unknown' -and $others.Count -eq 1 -and $others[0].FromSkydive){
+    Throw-BocchiError -Key 'manager.parallelSkydive' -Diagnostic ('CODEX_SKYDIVE_HOST_RUNNING: '+$ids)
+  }
   if($kind -eq 'background'){
     Throw-BocchiError -Key 'manager.parallelBackground' -Diagnostic ('CODEX_BACKGROUND_STILL_RUNNING: '+$ids)
   }

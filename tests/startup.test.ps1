@@ -57,6 +57,12 @@ Check 'PID reuse cannot be called background' ((Get-BocchiParallelState @($ordin
 $script:liveStart=$when;$script:livePath='D:\Other\ChatGPT.exe'
 Check 'path mismatch remains unknown' ((Get-BocchiParallelState @($ordinary)) -eq 'unknown')
 $script:livePath=$codex.Executable
+$companion=P 32 'Skydive.exe' 'C:\Verified\resources\skydive\Skydive.exe'
+Check 'standalone Skydive helper is not a Codex window' (@(Get-BocchiOtherDesktopClients $codex -Processes @($companion)).Count -eq 0)
+$script:clients=@((P 33 'ChatGPT.exe "--open-skydive"'),$companion);$script:sleeps=0
+$caught='';try{Assert-BocchiNoParallelDesktop $codex}catch{$caught=$_.Exception.Data['BocchiMessageKey']}
+Check 'Skydive host is explained and protected' ($caught -eq 'manager.parallelSkydive' -and $script:clients.Count -eq 2)
+Check 'partial flag is not a Skydive launch' (-not (@(Get-BocchiOtherDesktopClients $codex -Processes @((P 34 'ChatGPT.exe --open-skydive-other')))[0].FromSkydive))
 $script:clients=@($ordinary);$script:exitAfter=2;$script:sleeps=0
 Assert-BocchiNoParallelDesktop $codex
 Check 'asynchronous tray exit is allowed to finish' ($script:sleeps -eq 2 -and $script:clients.Count -eq 0)
